@@ -34,7 +34,7 @@ trailer sets the key to `true` there after the container starts, and it holds
 until the next start.
 
 `env.DISABLE_AUTOUPDATER` is deliberately **not** here either, as of the
-CC-CLAUDE-CODE-UPGRADE 2.1.258 bump: auto-update is now this image's default
+2.1.258 bump: auto-update is now this image's default
 posture (neither the Dockerfile `ENV` nor `~/.claude/settings.json` sets it),
 and each start also installs npm's latest (entrypoint §7d), so there is no "the
 pin stops meaning anything" case left to root-enforce against. An operator who

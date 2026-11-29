@@ -256,7 +256,7 @@ check "the full workspace ownership pass ran in the background and logged its ti
 check "entrypoint defaults the model to opus (best available)" \
     'grep -qE "Model[[:space:]]*: opus" <<<"$(docker logs "$CN" 2>&1)"'
 
-# --- the CLI pin, checked against the RUNNING IMAGE (CC-CLAUDE-CODE-UPGRADE) --------
+# --- the CLI pin, checked against the RUNNING IMAGE ----------------------------------
 # test/cli-version-unit.sh proves the six *declarations* of the pin agree, but it is
 # pure-static: it reads repo files and never the built image. These are the live half:
 # the image you are actually about to run really ships the pinned CLI, and really is at

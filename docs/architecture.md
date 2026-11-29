@@ -488,7 +488,7 @@ fixed here). An earlier revision of this image set `DISABLE_TELEMETRY=1` /
 `DO_NOT_TRACK=1` (Dockerfile ENV **and** the entrypoint's settings.json `env`)
 and that was the sole reason Remote Control never appeared. They are now never
 set. `DISABLE_AUTOUPDATER=1` (unrelated to flags) is no longer set either: as of
-CC-CLAUDE-CODE-UPGRADE (the 2.1.258 bump), auto-update is ON by default, so a
+the 2.1.258 bump, auto-update is ON by default, so a
 running container's binary can self-update past the pinned `CLAUDE_CODE_VERSION`
 unless an operator sets `DISABLE_AUTOUPDATER=1` themselves. Every start also
 installs npm's latest before any session runs (§7d), so a container never starts

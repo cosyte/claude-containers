@@ -57,7 +57,7 @@ PERM_MODE="${CLAUDE_PERMISSION_MODE:-bypassPermissions}"
 # entrypoint only bridges SSH_AUTH_SOCK into /etc/profile.d, not CLAUDE_MODEL; and
 # claude-launch passes a literal empty `-e CLAUDE_MODEL=` when it is unset). Without this
 # default those runs would silently execute on Sonnet 5: the exact downgrade
-# CC-CLAUDE-CODE-UPGRADE exists to prevent. CLAUDE_MODEL is passed through to `--model`
+# the CLI pin and its floor checks exist to prevent. CLAUDE_MODEL is passed through to `--model`
 # VERBATIM: use an alias the pinned CLI actually ships (`opus`, `sonnet`, `haiku`, `opusplan`,
 # `fable`, `best`) or a full model id. NOTE: `default` is NOT in the pinned CLI's alias table and is
 # not verified: do not rely on it.
