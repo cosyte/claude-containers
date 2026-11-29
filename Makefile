@@ -124,9 +124,12 @@ lint: ## bash -n, then shellcheck -S warning over the scripts, then hadolint the
 	shellcheck -S warning $(LINT_SH)
 	hadolint Dockerfile
 
+# The dash gate from @cosyte/script-utils, at one exact version: the same gate every Cosyte repo runs.
+NO_EMDASH := npx -y @cosyte/script-utils@0.1.16 no-emdash
+
 # The standard gates: CI's `ci` job runs these, and so does a session before it pushes. No Docker, so smoke stays CI-only.
 gate-quick: lint ## The per-change gate: lint, the em-dash scan of tracked files, every unit suite
-	bash scripts/check-no-emdash.sh
+	$(NO_EMDASH)
 	test/run-all.sh
 
 gate-full: gate-quick ## The full gate: the same as gate-quick (CI's ci job runs it)

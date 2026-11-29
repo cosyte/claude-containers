@@ -30,7 +30,7 @@ test_gate_quick_runs_lint_then_emdash_then_tests() {
         case "$line" in
             "shellcheck -S warning"*)          got+=(shellcheck) ;;
             "hadolint Dockerfile")             got+=(hadolint) ;;
-            "bash scripts/check-no-emdash.sh") got+=(emdash) ;;
+            "npx -y @cosyte/script-utils@"*" no-emdash") got+=(emdash) ;;
             "test/run-all.sh")                 got+=(tests) ;;
         esac
     done <<<"$out"

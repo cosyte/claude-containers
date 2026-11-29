@@ -16,7 +16,7 @@ once; the tests are weighted toward the boot path for that reason.
 
 - **Lint**, `make lint`: `bash -n` over every script, `shellcheck -S warning`, and `hadolint` over
   the Dockerfile, at the versions `mise.toml` pins.
-- **No em or en dash** in any tracked file (`scripts/check-no-emdash.sh`), and, in a check that
+- **No em or en dash** in any tracked file (the `no-emdash` gate from `@cosyte/script-utils`), and, in a check that
   reports without blocking, in the pull request's title, body and commit messages.
 - **The unit suites**, `test/unit.sh` and every `test/*-unit.sh`, run in parallel by
   `test/run-all.sh` with a time limit on each. They need no Docker: they run the launchers, the
