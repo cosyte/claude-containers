@@ -1,0 +1,13 @@
+# Install hardening. pnpm 10 ships both controls below switched off, so each line is what turns
+# one on: deleting a line turns that control off. This repository is one package, not a
+# workspace, so there is no `packages:` key.
+
+# Wait a day after a third-party release before installing it: malware is usually found and
+# pulled within that window.
+minimumReleaseAge: 1440
+minimumReleaseAgeExclude:
+  # reason: first-party @cosyte packages are exempt from the release-age floor
+  - "@cosyte/*"
+
+# Refuse a version whose trust evidence is weaker than an earlier release of the same package.
+trustPolicy: no-downgrade

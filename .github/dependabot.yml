@@ -1,8 +1,5 @@
-# Dependabot: only the two ecosystems this repo actually has.
-#
-# There is deliberately NO `npm` entry. package.json is a task-runner shim with
-# zero dependencies, so an npm entry would watch nothing and imply coverage that
-# does not exist.
+# Dependabot: the three ecosystems this repo has. The npm entry watches the one
+# devDependency, the dash gate, through pnpm-lock.yaml.
 #
 # The Claude Code CLI version is NOT watched either: it is pinned as a Docker
 # build arg / env default in several places at once (Dockerfile, Makefile,
@@ -45,6 +42,19 @@ updates:
   # Dependabot bumps uv's version and both digests. Node majors are ignored, a
   # new LTS is a deliberate move made by hand. It never touches what is
   # installed inside the image (pnpm, mise, the Claude Code CLI).
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 1
+    groups:
+      npm:
+        patterns: ['*']
+    commit-message:
+      prefix: chore
+      include: scope
+
   - package-ecosystem: docker
     directory: /
     schedule:

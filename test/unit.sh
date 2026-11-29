@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Unit tests that need NO docker: safe for CI and for a local run (`npm test`).
+# Unit tests that need NO docker: safe for CI and for a local run (`pnpm test`).
 #
 # Covers the pure-logic checks in bin/_common.sh, plus the prune gates:
 #   - version_ge: the generic dotted-numeric comparator (fail-closed on garbage)
@@ -378,7 +378,7 @@ for f in bin/claude-launch bin/claude-compose-gen entrypoint.sh $(cd "$REPO_ROOT
     fi
 done
 if ! grep -qE '(controller|reaper|docker)-unit\.sh' "$REPO_ROOT/package.json" "$REPO_ROOT/.github/workflows/ci.yml"; then
-    ok  "npm test + CI no longer invoke the deleted controller/reaper/docker suites"
+    ok  "pnpm test + CI no longer invoke the deleted controller/reaper/docker suites"
 else
     bad "package.json or ci.yml still runs a deleted test suite"
 fi

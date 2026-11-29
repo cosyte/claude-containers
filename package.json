@@ -2,10 +2,17 @@
   "name": "claude-containers",
   "version": "0.0.0",
   "private": true,
-  "description": "Task-runner shim only: this repo is bash + Make + Docker, ships no package, and has zero dependencies. The scripts below run the same lint, dash gate, and unit suites that CI runs.",
+  "description": "Task-runner shim only: this repo is bash + Make + Docker and ships no package. Its one devDependency is the dash gate; the scripts below run the same lint, dash gate, and unit suites that CI runs.",
   "scripts": {
-    "lint": "make lint && npx -y @cosyte/script-utils@0.1.16 no-emdash",
+    "lint": "make lint && cosyte-no-emdash",
     "test": "test/run-all.sh",
-    "check:no-emdash": "npx -y @cosyte/script-utils@0.1.16 no-emdash"
-  }
+    "check:no-emdash": "cosyte-no-emdash"
+  },
+  "devDependencies": {
+    "@cosyte/script-utils": "^0.1.16"
+  },
+  "engines": {
+    "node": ">=22.14"
+  },
+  "packageManager": "pnpm@10.34.5"
 }

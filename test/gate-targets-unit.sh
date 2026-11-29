@@ -30,7 +30,7 @@ test_gate_quick_runs_lint_then_emdash_then_tests() {
         case "$line" in
             "shellcheck -S warning"*)          got+=(shellcheck) ;;
             "hadolint Dockerfile")             got+=(hadolint) ;;
-            "npx -y @cosyte/script-utils@"*" no-emdash") got+=(emdash) ;;
+            "pnpm exec cosyte-no-emdash")      got+=(emdash) ;;
             "test/run-all.sh")                 got+=(tests) ;;
         esac
     done <<<"$out"
@@ -71,9 +71,9 @@ test_ci_job_calls_gate_full() {
     while IFS= read -r line; do
         [[ "$line" == *"uses: jdx/mise-action@"* ]] && mise=1
         [[ "$line" =~ ^[[:space:]]*(-[[:space:]]+)?run:[[:space:]]*make\ gate-full[[:space:]]*$ ]] && (( mise )) && gate=1
-        [[ "$line" =~ ^[[:space:]]*(-[[:space:]]+)?run:[[:space:]]*(make\ lint|npm\ test)[[:space:]]*$ ]] && stray=1
+        [[ "$line" =~ ^[[:space:]]*(-[[:space:]]+)?run:[[:space:]]*(make\ lint|npm\ test|pnpm\ test)[[:space:]]*$ ]] && stray=1
     done <<<"$job"
-    (( mise && gate && !stray )) && ok "the ci job runs mise-action, then make gate-full, and no make lint or npm test" \
+    (( mise && gate && !stray )) && ok "the ci job runs mise-action, then make gate-full, and no make lint or pnpm test" \
         || bad "ci job (mise=$mise gate=$gate stray=$stray): $job"
 }
 
@@ -82,7 +82,7 @@ test_run_all_unit_accepts_gate_full_ci() {
     out="$("$REPO_ROOT/test/run-all-unit.sh" 2>&1)"; rc=$?
     [[ $rc -eq 0 ]] \
         && grep -q 'PASS  CI runs make gate-full, gate-quick runs test/run-all.sh, no per-suite list' <<<"$out" \
-        && grep -q 'PASS  npm test is test/run-all.sh' <<<"$out" \
+        && grep -q 'PASS  pnpm test is test/run-all.sh' <<<"$out" \
         && ok "run-all-unit.sh accepts the gate-full CI" || bad "run-all-unit.sh (rc=$rc): $out"
 }
 

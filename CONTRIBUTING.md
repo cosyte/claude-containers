@@ -2,7 +2,7 @@
 
 The org-wide guide applies here: https://github.com/cosyte/.github/blob/main/CONTRIBUTING.md. This
 file adds only what is specific to claude-containers. This repo is bash, `make`, and Docker, not a
-pnpm package, so where the two differ, follow this file: the org guide's pnpm pipeline and its
+published package, so where the two differ, follow this file: the org guide's pnpm pipeline and its
 changeset step do not apply here, and the gate below replaces them.
 
 The most useful contributions are a reproduction, a host and runtime combination we have not
@@ -25,8 +25,9 @@ reporting rather than an issue.
 
 1. **Run the gates locally before pushing:**
    ```bash
-   npm run lint   # make lint (bash -n, shellcheck -S warning, hadolint; `mise install` once) plus the no-em-dash check
-   npm test       # every unit suite, in parallel (no Docker required); TEST_JOBS caps it
+   pnpm install --frozen-lockfile   # once: the dash gate, the one devDependency
+   pnpm lint      # make lint (bash -n, shellcheck -S warning, hadolint; `mise install` once) plus the no-em-dash check
+   pnpm test      # every unit suite, in parallel (no Docker required); TEST_JOBS caps it
    ```
    Both must be clean. CI's `ci` and `no-emdash` jobs run the same.
 2. The image smoke test (`test/smoke.sh`) builds the image and exercises a real container. CI's
@@ -61,9 +62,9 @@ task runner. Do not add a dependency without a strong reason.
   section's file (`ep_section 7a`), the whole boot path in run order (`ep_boot`), or the
   section numbers the loader announces (`ep_order`, which `test/smoke.sh` expects in the boot
   log, so a new section needs no list edited).
-- `test/*.sh`: Docker-free unit suites, one per area. `npm test` is `test/run-all.sh`: it runs
+- `test/*.sh`: Docker-free unit suites, one per area. `pnpm test` is `test/run-all.sh`: it runs
   `test/unit.sh` and every `test/*-unit.sh` (a glob, so a new suite needs no list edited) in
-  parallel and prints a PASS/FAIL summary with seconds. CI runs the same `npm test`.
+  parallel and prints a PASS/FAIL summary with seconds. CI runs the same suites.
 - `docs/`: architecture, provisioning, security, troubleshooting.
 
 ## Conventions that bite

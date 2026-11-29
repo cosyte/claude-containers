@@ -332,7 +332,7 @@ refuse, naming the removal. Build and run containers on the host or in CI. Never
 "restore" it with `--privileged` or a host socket mount: either hands a
 prompt-injectable agent the host.
 
-**Validate changes:** `make lint` (shell syntax, incl. `test/*.sh`), `npm test`
+**Validate changes:** `make lint` (shell syntax, incl. `test/*.sh`), `pnpm test`
 (all the docker-free suites listed in `package.json`'s `test` script, the same
 set `.github/workflows/ci.yml` runs), and `make smoke` (builds the image, then runs
 `test/smoke.sh` against it). The smoke test covers API-key hard-fail, both

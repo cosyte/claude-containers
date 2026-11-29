@@ -7,11 +7,12 @@ runner, and the repository ships no package. `README.md` is the operator documen
 ## Build and test
 
 Run `mise install` once, for the `shellcheck` and `hadolint` that the lint step needs (pinned in
-`mise.toml`).
+`mise.toml`), and `pnpm install --frozen-lockfile` once, for the dash gate (the one
+devDependency). pnpm is the version `packageManager` pins; Node 22.14 or later.
 
 ```sh
-npm run lint   # bash -n, shellcheck -S warning, hadolint, then the dash gate
-npm test       # every unit suite in parallel, no Docker
+pnpm lint      # bash -n, shellcheck -S warning, hadolint, then the dash gate
+pnpm test      # every unit suite in parallel, no Docker
 make build     # build the image for the host and load it (Docker)
 make smoke     # build the image, then run test/smoke.sh against it (Docker)
 ```
@@ -19,13 +20,13 @@ make smoke     # build the image, then run test/smoke.sh against it (Docker)
 ## The gate
 
 Run `make gate-quick` from the repository root before you push: `make lint`, then the dash gate
-(`npx -y @cosyte/script-utils@0.1.16 no-emdash`) over every tracked file, then `test/run-all.sh`. A
-failing step stops it. CI's required `ci` and `no-emdash` checks run the same. CI's
-`no-emdash-messages`, never a required check, reads the pull request title, body, and commit
-messages, so check them first with `npx -y @cosyte/script-utils@0.1.16 no-emdash --stdin "PR text"`.
-CI's `smoke` job runs on every pull request; when one touches an image path
-(`scripts/smoke-needed.sh` decides), it builds the image and runs `test/smoke.sh`, so wait for it as
-well. A change to `.github/workflows/` also passes `actionlint`.
+(`pnpm exec cosyte-no-emdash`) over every tracked file, then `test/run-all.sh`. A failing step stops
+it. CI's `ci` job runs the same target, and its `no-emdash` job runs the dash gate again. CI's
+`no-emdash-messages` job reads the pull request title, body, and commit messages and reports without
+blocking, so check them first with `pnpm exec cosyte-no-emdash --stdin "PR text"`. CI's `smoke` job
+runs on every pull request; when one touches an image path (`scripts/smoke-needed.sh` decides), it
+builds the image and runs `test/smoke.sh`, so wait for it as well. A change to `.github/workflows/`
+also passes `actionlint`.
 
 ## Rules
 

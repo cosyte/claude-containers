@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Unit tests for test/run-all.sh (the `npm test` runner), against fake suites: NO docker, NO root.
+# Unit tests for test/run-all.sh (the `pnpm test` runner), against fake suites: NO docker, NO root.
 #   - every suite runs, picked up by the glob (unit.sh and *-unit.sh, nothing else)
 #   - one failing suite makes the run exit nonzero, and the others still run and pass
 #   - logs print whole and in the fixed order, whatever order the suites finish in
@@ -118,7 +118,7 @@ for s in "$REPO_ROOT"/test/unit.sh "$REPO_ROOT"/test/*-unit.sh; do
     [[ -x "$s" ]] || noexec+=" $(basename "$s")"
 done
 [[ -z "$noexec" ]] && ok "every real suite is executable" || bad "not executable, run-all would fail them:$noexec"
-grep -q '"test": "test/run-all.sh"' "$REPO_ROOT/package.json" && ok "npm test is test/run-all.sh" || bad "package.json test script"
+grep -q '"test": "test/run-all.sh"' "$REPO_ROOT/package.json" && ok "pnpm test is test/run-all.sh" || bad "package.json test script"
 CI="$REPO_ROOT/.github/workflows/ci.yml"
 grep -Eq '^[[:space:]]*run: make gate-full[[:space:]]*$' "$CI" \
     && grep -qx 'test/run-all.sh' <<<"$(cd "$REPO_ROOT" && make -n --no-print-directory gate-quick 2>/dev/null)" \

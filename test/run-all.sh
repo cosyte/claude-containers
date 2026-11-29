@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run every unit suite at once: `npm test`, locally and in CI.
+# Run every unit suite at once: `pnpm test`, locally and in CI.
 #
 # The suites are test/unit.sh and every test/*-unit.sh: a glob, so a new suite runs with no list
 # to edit. They run concurrently, at most TEST_JOBS at a time (default: nproc), each writing to
