@@ -1,4 +1,4 @@
-# claude-containers
+# cosyte/claude-containers
 
 The Docker image, its host launchers (`bin/claude-launch`, `bin/claude-compose-gen`) and the
 in-container tools that run isolated, long-lived Claude Code sessions. Infrastructure, not a
@@ -11,16 +11,15 @@ what this repo offers to sibling repos.
 
 ## Gate
 
-AGENTS.md holds the gate: `make gate-quick` per change, from the repo root, after `mise install`
-once. `make gate-full` is the same thing, and CI's `ci` job runs it; `npm run lint` and `npm test`
-run the lint and test halves on their own. Also required in CI: `actionlint.yml` runs `actionlint`,
-and `pr-title.yml` checks the PR title is Conventional Commits (a squash merge makes it the commit).
+`## The gate` in AGENTS.md holds it: `make gate-quick` per change, from the repo root, after
+`mise install` once. `make gate-full` is the same thing, and CI's `ci` job runs it. The ruleset
+names the checks a merge waits for: `gh api repos/cosyte/claude-containers/rules/branches/main`.
 
 CI's `smoke` job builds the image and runs `test/smoke.sh` when a PR touches an image path (the
-list is in `scripts/smoke-needed.sh`, the job's first step). The job runs on every PR, so the
-required `smoke` check always reports; on a PR with no image path it passes without building.
-Never put a job-level `if:`, `needs:` or paths filter on it: a skipped required check blocks the
-merge. Sessions have no Docker, so it runs only in CI: on an image PR, wait for `smoke` as well.
+list is in `scripts/smoke-needed.sh`, the job's first step); on any other PR it passes without
+building. Never put a job-level `if:`, `needs:` or paths filter on it: a skipped job reports
+success without building, and a paths filter leaves its check pending forever. Sessions have no
+Docker, so it runs only in CI: on an image PR, wait for `smoke` as well.
 
 ## Hazard
 
