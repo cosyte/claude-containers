@@ -238,7 +238,7 @@ neither does anything else.
 - **Not "install anything from the open internet."** Egress stays default-deny plus a curated
   allowlist, never open, never an app-layer/SNI filter.
 
-## 5. Decision & status
+## 5. Decision and status
 
 **Decision (ACCEPTED 2026-07-11):** `claude-containers` self-service package provisioning is
 **curated-allowlist + contained install**. Concretely:

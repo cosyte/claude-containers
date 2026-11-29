@@ -6,8 +6,9 @@
 #     ALLOWED below with the reason it is not an operator setting;
 #   - every docs/*.md is linked from README.md;
 #   - every relative link in README.md and docs/*.md names a file;
-#   - every "ADR <number>" names a file under docs/adr/<number>* (none exist yet, so any citation
-#     fails until its record is added).
+#   - every "ADR <number>" names a decision record, documentation/decisions/NNNN-slug.md with the
+#     number zero-padded to four digits (none exist yet, so any citation fails until its record
+#     is added).
 # shellcheck source=test/lib/prelude.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib/prelude.sh"
 set -uo pipefail
@@ -100,9 +101,9 @@ else ok "every docs/*.md is linked from README.md"; fi
 echo "ADR references resolve"
 missing=()
 while IFS= read -r n; do
-    compgen -G "docs/adr/${n}*" >/dev/null || missing+=("ADR $n")
+    compgen -G "documentation/decisions/$(printf '%04d' "$((10#$n))")-*.md" >/dev/null || missing+=("ADR $n")
 done < <(git ls-files -z -co --exclude-standard | xargs -0 grep -ohIE '\bADR [0-9]+\b' 2>/dev/null | awk '{print $2}' | sort -u)
-if (( ${#missing[@]} )); then bad "cited with no file under docs/adr/: ${missing[*]}"
+if (( ${#missing[@]} )); then bad "cited with no record under documentation/decisions/: ${missing[*]}"
 else ok "every 'ADR <number>' has its file"; fi
 
 # --- 5. Relative links resolve -----------------------------------------------------------------
