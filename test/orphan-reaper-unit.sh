@@ -62,8 +62,8 @@ chmod +x "$TMPD/ps" "$TMPD/kill"
 mkdir -p "$TMPD/config"; echo 777 > "$TMPD/config/kit-start.pid"
 
 run() {  # run <args...>, with the fakes, as uid 1000
-    env CLAUDE_ORPHAN_PS="$TMPD/ps" CLAUDE_ORPHAN_KILL="$TMPD/kill" CLAUDE_ORPHAN_UID=1000 \
-        CLAUDE_ORPHAN_GRACE=0 CLAUDE_CONFIG_DIR="$TMPD/config" "$@"
+  env CLAUDE_ORPHAN_PS="$TMPD/ps" CLAUDE_ORPHAN_KILL="$TMPD/kill" CLAUDE_ORPHAN_UID=1000 \
+    CLAUDE_ORPHAN_GRACE=0 CLAUDE_CONFIG_DIR="$TMPD/config" "$@"
 }
 pids() { awk '{print $1}' | sort -n | tr '\n' ' '; }
 
@@ -71,28 +71,28 @@ echo "== selection =="
 got="$(run "$REAP" --list | pids)"
 want="101 102 111 113 116 117 124 125 "
 [[ "$got" == "$want" ]] && ok "ends old PID-1 orphans of the agent only ($want)" \
-    || bad "selection: got '$got', want '$want'"
+  || bad "selection: got '$got', want '$want'"
 for c in "116 a kept name as an argument (find /home/claude -name tmux)" "117 a kept name inside bash -c" \
-         "124 a node orphan whose ARGUMENT is under ~/.vscode-server" "125 find walking ~/.vscode-server"; do
-    grep -qw "${c%% *}" <<<"$got" && ok "ended: ${c#* }" || bad "not ended: ${c#* }"
+     "124 a node orphan whose ARGUMENT is under ~/.vscode-server" "125 find walking ~/.vscode-server"; do
+  grep -qw "${c%% *}" <<<"$got" && ok "ended: ${c#* }" || bad "not ended: ${c#* }"
 done
 for c in "103 younger than the age" "104 a live parent" "105 another owner" "106 tmux" "107 claude" \
-         "108 claude-session under bash" "109 sshd:" "110 the kit start session" "112 chrome_crashpad_handler" \
-         "114 a Gradle daemon (by its main class)" "115 a Kotlin compile daemon" \
-         "118 podman's aardvark-dns (a nested compose network's DNS)" "119 netavark dhcp-proxy" \
-         "120 the native Claude binary (claude.exe --bg)" "121 the VS Code server under sh" \
-         "122 the VS Code server's node, by its script's path" "123 the VS Code CLI (code-<commit>)"; do
-    grep -qw "${c%% *}" <<<"$got" && bad "spared: ${c#* } (pid ${c%% *})" || ok "spared: ${c#* }"
+     "108 claude-session under bash" "109 sshd:" "110 the kit start session" "112 chrome_crashpad_handler" \
+     "114 a Gradle daemon (by its main class)" "115 a Kotlin compile daemon" \
+     "118 podman's aardvark-dns (a nested compose network's DNS)" "119 netavark dhcp-proxy" \
+     "120 the native Claude binary (claude.exe --bg)" "121 the VS Code server under sh" \
+     "122 the VS Code server's node, by its script's path" "123 the VS Code CLI (code-<commit>)"; do
+  grep -qw "${c%% *}" <<<"$got" && bad "spared: ${c#* } (pid ${c%% *})" || ok "spared: ${c#* }"
 done
 got="$(run env CLAUDE_ORPHAN_KEEP='^(python3|bfs)$' "$REAP" --list | pids)"
 [[ "$got" == "102 113 116 117 124 125 " ]] && ok "CLAUDE_ORPHAN_KEEP adds to the kept names (python3 by command, bfs)" \
-    || bad "custom keep: got '$got'"
+  || bad "custom keep: got '$got'"
 out="$(run env CLAUDE_ORPHAN_KEEP='tmux|(claude' "$REAP" --list 2>&1)"
 [[ "$out" == *"WARNING: CLAUDE_ORPHAN_KEEP"*"ignored"* && "$(grep -v WARNING <<<"$out" | pids)" == "$want" ]] \
-    && ok "a bad CLAUDE_ORPHAN_KEEP is warned and ignored, tmux still kept" || bad "bad keep: $out"
+  && ok "a bad CLAUDE_ORPHAN_KEEP is warned and ignored, tmux still kept" || bad "bad keep: $out"
 rm -f "$TMPD/config/kit-start.pid"
 grep -qw 110 <<<"$(run "$REAP" --list | pids)" && ok "without kit-start.pid the kit's process is not spared" \
-    || bad "kit process spared with no pidfile"
+  || bad "kit process spared with no pidfile"
 echo 777 > "$TMPD/config/kit-start.pid"
 
 # A container run without --init: PID 1 is the entrypoint, and its watchdogs have PPID 1.
@@ -100,7 +100,7 @@ sed 's|^    1     0     0     1 40000 .*|    1     0     0     1 40000 bash /usr
 printf '#!/bin/sh\ncat "%s"\n' "$TMPD/ps-noinit.txt" > "$TMPD/ps-noinit"; chmod +x "$TMPD/ps-noinit"
 out="$(run env CLAUDE_ORPHAN_PS="$TMPD/ps-noinit" "$REAP" --list 2>&1)"
 [[ "$out" == *"PID 1 is the entrypoint"* && "$(grep -v orphan-reaper <<<"$out")" == "" ]] \
-    && ok "with no init (PID 1 the entrypoint) nothing is ended" || bad "no init: $out"
+  && ok "with no init (PID 1 the entrypoint) nothing is ended" || bad "no init: $out"
 
 echo "== the age =="
 got="$(run env CLAUDE_ORPHAN_MAX_AGE=30m "$REAP" --list | pids)"
@@ -109,10 +109,10 @@ got="$(run env CLAUDE_ORPHAN_MAX_AGE=7201 "$REAP" --list | pids)"
 grep -qw 113 <<<"$got" && bad "7201: a 7201 s orphan is not older than the age" || ok "the age is strict: 7201 s at 7201 is spared"
 out="$(run env CLAUDE_ORPHAN_MAX_AGE=soon "$REAP" --list 2>&1)"
 grep -q "WARNING.*soon" <<<"$out" && [[ "$(grep -v WARNING <<<"$out" | pids)" == "$want" ]] \
-    && ok "a bad age warns and uses 2h" || bad "bad age: $out"
+  && ok "a bad age warns and uses 2h" || bad "bad age: $out"
 for off in 0 0h; do
-    out="$(run env CLAUDE_ORPHAN_MAX_AGE=$off "$REAP" --list; run env CLAUDE_ORPHAN_MAX_AGE=$off "$REAP" --once)"
-    [[ -z "$out" && ! -e "$TMPD/kills" ]] && ok "CLAUDE_ORPHAN_MAX_AGE=$off is off" || bad "$off is not off: $out"
+  out="$(run env CLAUDE_ORPHAN_MAX_AGE=$off "$REAP" --list; run env CLAUDE_ORPHAN_MAX_AGE=$off "$REAP" --once)"
+  [[ -z "$out" && ! -e "$TMPD/kills" ]] && ok "CLAUDE_ORPHAN_MAX_AGE=$off is off" || bad "$off is not off: $out"
 done
 out="$(run env CLAUDE_ORPHAN_MAX_AGE=0 "$REAP")"
 grep -q "off (CLAUDE_ORPHAN_MAX_AGE=0)" <<<"$out" && ok "the loop says it is off and exits" || bad "loop off: $out"
@@ -121,9 +121,9 @@ echo "== the signals =="
 out="$(run "$REAP" --once)"
 want="$(printf -- '-TERM %s\n' 101 102 111 113 116 117 124 125; printf -- '-KILL %s\n' 101 102 111 113 116 117 124 125)"
 [[ "$(cat "$TMPD/kills")" == "$want" ]] && ok "SIGTERM each, then SIGKILL each still there" \
-    || bad "signals: $(cat "$TMPD/kills")"
+  || bad "signals: $(cat "$TMPD/kills")"
 grep -q 'SIGTERM pid 101 (orphaned, age 10h50m): bfs / -name foo' <<<"$out" \
-    && ok "each kill is logged with pid, age and command" || bad "log: $out"
+  && ok "each kill is logged with pid, age and command" || bad "log: $out"
 # Between the passes 101 exits and its pid is reused by a young process: no SIGKILL for it.
 rm -f "$TMPD/kills"
 cat > "$TMPD/ps" <<EOF
@@ -137,33 +137,33 @@ grep -q -- '-KILL 102' "$TMPD/kills" && ok "the others still get SIGKILL" || bad
 
 echo "== wiring =="
 grep -q 'asclaude /usr/local/bin/claude-orphan-reaper &' "$REPO_ROOT/entrypoint.d/12h-orphan-reaper.sh" \
-    && ok "the entrypoint starts it as the agent" || bad "entrypoint §12h does not start it"
+  && ok "the entrypoint starts it as the agent" || bad "entrypoint §12h does not start it"
 grep -q 'kill "$ORPHAN_REAPER_PID"' "$REPO_ROOT/entrypoint.d/13-stay-alive.sh" \
-    && ok "shutdown stops it" || bad "shutdown does not stop it"
+  && ok "shutdown stops it" || bad "shutdown does not stop it"
 grep -q '^COPY bin/claude-orphan-reaper /usr/local/bin/claude-orphan-reaper$' "$REPO_ROOT/Dockerfile" \
-    && ok "the image ships it" || bad "the Dockerfile does not COPY it"
+  && ok "the image ships it" || bad "the Dockerfile does not COPY it"
 # The reaper skips every pass when PID 1 is the entrypoint, so every way a session is started runs
 # an init; smoke's main container too, or its reaper check proves nothing (it failed for that).
 e12e="$REPO_ROOT/entrypoint.d/12e-named-sessions.sh"
 grep -q -- '--init' <(sed -n '/^docker run -d \\$/,/"\$IMAGE"/p' "$REPO_ROOT/bin/claude-launch") \
-    && grep -q '^    init: true$' "$REPO_ROOT/bin/claude-compose-gen" \
-    && grep -qE '^docker run -d --name "\$CN" --init( |\\)' "$REPO_ROOT/test/smoke.sh" \
-    && ok "claude-launch, claude-compose-gen and smoke's main container all run an init (--init)" \
-    || bad "a session container is started without --init: the reaper would skip every pass in it"
+  && grep -q '^    init: true$' "$REPO_ROOT/bin/claude-compose-gen" \
+  && grep -qE '^docker run -d --name "\$CN" --init( |\\)' "$REPO_ROOT/test/smoke.sh" \
+  && ok "claude-launch, claude-compose-gen and smoke's main container all run an init (--init)" \
+  || bad "a session container is started without --init: the reaper would skip every pass in it"
 # The last boot's kit-start.pid names a session the reaper spares. claude-kit start clears it, so
 # the entrypoint runs it every boot, not only when a start command is set.
 grep -q '^asclaude /usr/local/bin/claude-kit start \\$' "$e12e" && ! grep -q 'CLAUDE_EXTRA_START_CMD:-}" ]]' "$e12e" \
-    && ok "§12e runs claude-kit start on every boot (it clears the last boot's kit-start.pid)" \
-    || bad "§12e runs claude-kit start only with a start command: a dropped command leaves a stale kit-start.pid"
+  && ok "§12e runs claude-kit start on every boot (it clears the last boot's kit-start.pid)" \
+  || bad "§12e runs claude-kit start only with a start command: a dropped command leaves a stale kit-start.pid"
 mkdir -p "$TMPD/kitcfg"; echo 4242 > "$TMPD/kitcfg/kit-start.pid"
 env -u CLAUDE_EXTRA_START_CMD CLAUDE_CONFIG_DIR="$TMPD/kitcfg" CLAUDE_KIT_START_LOG="$TMPD/kitcfg/kit-start.log" \
-    "$REPO_ROOT/bin/claude-kit" start >/dev/null 2>&1; rc=$?
+  "$REPO_ROOT/bin/claude-kit" start >/dev/null 2>&1; rc=$?
 (( rc == 0 )) && [[ ! -e "$TMPD/kitcfg/kit-start.pid" ]] \
-    && ok "claude-kit start with no start command clears the last boot's kit-start.pid, exit 0" \
-    || bad "claude-kit start with no command: rc=$rc, pidfile $( [[ -e "$TMPD/kitcfg/kit-start.pid" ]] && echo kept || echo gone)"
+  && ok "claude-kit start with no start command clears the last boot's kit-start.pid, exit 0" \
+  || bad "claude-kit start with no command: rc=$rc, pidfile $( [[ -e "$TMPD/kitcfg/kit-start.pid" ]] && echo kept || echo gone)"
 for v in CLAUDE_ORPHAN_MAX_AGE CLAUDE_ORPHAN_KEEP; do
-    grep -q "$v" "$REPO_ROOT/docs/environment-variables.md" && grep -q "$v" "$REPO_ROOT/.env.example" \
-        && ok "$v is documented" || bad "$v missing from docs/environment-variables.md or .env.example"
+  grep -q "$v" "$REPO_ROOT/docs/environment-variables.md" && grep -q "$v" "$REPO_ROOT/.env.example" \
+    && ok "$v is documented" || bad "$v missing from docs/environment-variables.md or .env.example"
 done
 
 echo

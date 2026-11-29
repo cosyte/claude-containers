@@ -8,5 +8,5 @@ scenarios/*.conf
 *.log
 workspace/
 
-# npm task-runner shim (zero deps): npm ci leaves only a marker here
+# the dash gate, this repo's one devDependency (pnpm install)
 node_modules/

@@ -40,11 +40,11 @@ fail() { echo "unhealthy: $*"; exit 1; }
 
 # --- liveness --------------------------------------------------------------
 "$PGREP" -x sshd >/dev/null 2>&1 \
-    || fail "sshd is not running"
+  || fail "sshd is not running"
 gosu "$CLAUDE_USER" tmux has-session -t "$SESSION" >/dev/null 2>&1 \
-    || fail "tmux session '$SESSION' is gone"
+  || fail "tmux session '$SESSION' is gone"
 "$PGREP" -u "$CLAUDE_USER" -f 'remote-control' >/dev/null 2>&1 \
-    || fail "no 'claude --remote-control' process (Claude session exited)"
+  || fail "no 'claude --remote-control' process (Claude session exited)"
 
 # --- Remote Control link ---------------------------------------------------
 # The RC bridge (v2 SSE transport) logs a terminal give-up as "recovery
@@ -53,30 +53,30 @@ gosu "$CLAUDE_USER" tmux has-session -t "$SESSION" >/dev/null 2>&1 \
 # The log is the agent's (claude-session writes it, in /tmp): read it as the agent, never as
 # root by a name the agent can point anywhere.
 if [[ -n "$LOG" && -s "$LOG" ]]; then
-    last="$(gosu "$CLAUDE_USER" tail -n 800 -- "$LOG" 2>/dev/null \
+  last="$(gosu "$CLAUDE_USER" tail -n 800 -- "$LOG" 2>/dev/null \
         | grep -aoE 'v2 transport connected|recovery exhausted after|notifyBridgeFailed' \
         | tail -n1)"
-    case "$last" in
-        'recovery exhausted after'|'notifyBridgeFailed')
-            fail "Remote Control bridge dead (recovery budget exhausted)" ;;
-    esac
+  case "$last" in
+    'recovery exhausted after'|'notifyBridgeFailed')
+      fail "Remote Control bridge dead (recovery budget exhausted)" ;;
+  esac
 fi
 
 # --- GPU (reported, never fatal) ---------------------------------------------
 gpu=""
 if [[ "${CLAUDE_GPU:-0}" =~ ^(1|true|yes|on)$ ]]; then
-    gpu="$(CLAUDE_GPU_PROBE_TIMEOUT=5 timeout 8 /usr/local/bin/claude-gpu status --oneline 2>/dev/null || true)"
-    case "$gpu" in
-        "gpu: ok"*)       gpu="gpu: ok" ;;
-        "gpu: degraded"*) ;;
-        *)                gpu="gpu: degraded (the GPU probe did not answer)" ;;
-    esac
+  gpu="$(CLAUDE_GPU_PROBE_TIMEOUT=5 timeout 8 /usr/local/bin/claude-gpu status --oneline 2>/dev/null || true)"
+  case "$gpu" in
+    "gpu: ok"*)       gpu="gpu: ok" ;;
+    "gpu: degraded"*) ;;
+    *)                gpu="gpu: degraded (the GPU probe did not answer)" ;;
+  esac
 fi
 
 # --- named sessions (reported, never fatal) ---------------------------------------
 sessions=""
 if [[ -x /usr/local/bin/claude-sessions ]]; then
-    sessions="$(timeout 8 gosu "$CLAUDE_USER" env HOME="$(getent passwd "$CLAUDE_USER" | cut -d: -f6)" \
+  sessions="$(timeout 8 gosu "$CLAUDE_USER" env HOME="$(getent passwd "$CLAUDE_USER" | cut -d: -f6)" \
         /usr/local/bin/claude-sessions health 2>/dev/null || true)"
 fi
 

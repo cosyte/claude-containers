@@ -18,9 +18,9 @@ CPU_MAX="${CLAUDE_NPROC_CPU_MAX:-/sys/fs/cgroup/cpu.max}"
 REAL="${CLAUDE_NPROC_REAL:-/usr/bin/nproc}"
 
 case "${1-}" in
-    "") ;;
-    --help)
-        cat <<'EOF'
+  "") ;;
+  --help)
+    cat <<'EOF'
 nproc (claude-containers shim): with no arguments, prints the CPUs this container may use,
 from its cgroup quota (/sys/fs/cgroup/cpu.max), capped by the CPUs it may run on. GNU nproc
 would print OMP_NUM_THREADS instead, and every session sets that to its per-process
@@ -28,16 +28,16 @@ thread-pool cap (CLAUDE_THREADS_PER_PROCESS), not its CPU count. Any argument go
 /usr/bin/nproc unchanged: --all is the host's count. The thread cap is in $OMP_NUM_THREADS.
 
 EOF
-        exec "$REAL" --help ;;
-    *) exec "$REAL" "$@" ;;
+    exec "$REAL" --help ;;
+  *) exec "$REAL" "$@" ;;
 esac
 
 # The CPUs this process may run on: the real nproc with the OMP variables out of the way.
 avail="$(env -u OMP_NUM_THREADS -u OMP_THREAD_LIMIT "$REAL")" || exit
 n="$avail"
 if read -r quota period _ 2>/dev/null < "$CPU_MAX" \
-        && [[ "$quota" =~ ^[0-9]+$ && "$period" =~ ^[1-9][0-9]*$ ]] && (( quota > 0 )); then
-    n=$(( (quota + period - 1) / period ))
-    (( n > avail )) && n="$avail"
+    && [[ "$quota" =~ ^[0-9]+$ && "$period" =~ ^[1-9][0-9]*$ ]] && (( quota > 0 )); then
+  n=$(( (quota + period - 1) / period ))
+  (( n > avail )) && n="$avail"
 fi
 echo "$n"

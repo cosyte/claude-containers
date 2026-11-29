@@ -55,31 +55,31 @@ say() { echo "[scratch-reap] $*"; }
 
 DRY=0
 case "${1:-}" in
-    "") ;;
-    --dry-run) DRY=1; [[ "$MODE" == off ]] || MODE=report ;;
-    *) echo "usage: claude-scratch-reap [--dry-run]" >&2; exit 2 ;;
+  "") ;;
+  --dry-run) DRY=1; [[ "$MODE" == off ]] || MODE=report ;;
+  *) echo "usage: claude-scratch-reap [--dry-run]" >&2; exit 2 ;;
 esac
 case "$MODE" in
-    off) exit 0 ;;
-    on|report) ;;
-    *) say "WARNING: CLAUDE_SCRATCH_REAP='$MODE' is not on, report or off: reporting only"; MODE=report ;;
+  off) exit 0 ;;
+  on|report) ;;
+  *) say "WARNING: CLAUDE_SCRATCH_REAP='$MODE' is not on, report or off: reporting only"; MODE=report ;;
 esac
 [[ -d "$ROOT" ]] || exit 0
 
 # Every live session id: in a live Claude process's sessions/<pid>.json, or in a readable
 # environment or command line. A pid reused since only keeps a folder longer.
 live_ids() {
-    { jq -r '"\(.pid) \(.sessionId // "")"' "$SESSIONS"/*.json 2>/dev/null \
-        | while read -r pid sid; do [[ "$pid" =~ ^[0-9]+$ && -d "$PROC/$pid" ]] && echo "$sid"; done
-      cat "$PROC"/[0-9]*/environ "$PROC"/[0-9]*/cmdline 2>/dev/null | tr '\0' '\n'
-    } | grep -aoE "$UUID_RE" | sort -u
+  { jq -r '"\(.pid) \(.sessionId // "")"' "$SESSIONS"/*.json 2>/dev/null \
+    | while read -r pid sid; do [[ "$pid" =~ ^[0-9]+$ && -d "$PROC/$pid" ]] && echo "$sid"; done
+    cat "$PROC"/[0-9]*/environ "$PROC"/[0-9]*/cmdline 2>/dev/null | tr '\0' '\n'
+  } | grep -aoE "$UUID_RE" | sort -u
 }
 live="$(live_ids)"
 held="$(find "$PROC"/[0-9]*/cwd "$PROC"/[0-9]*/fd -maxdepth 1 -type l -printf '%l\n' 2>/dev/null | sort -u)"
 own="${CLAUDE_CODE_SESSION_ID:-}"
 
 holds() {  # holds <dir>: a process has its cwd or an open file at or under dir
-    awk -v d="$1" 'index($0, d) == 1 && (length($0) == length(d) || substr($0, length(d) + 1, 1) == "/") { f = 1; exit }
+  awk -v d="$1" 'index($0, d) == 1 && (length($0) == length(d) || substr($0, length(d) + 1, 1) == "/") { f = 1; exit }
         END { exit !f }' <<<"$held"
 }
 
@@ -93,50 +93,50 @@ seen=""   # this pass's lines for the state file: every folder still gone, new o
 
 freed=0 n=0 old=0 old_kib=0
 for d in "$ROOT"/claude-*/*/*/; do
-    d="${d%/}"; id="${d##*/}"
-    [[ -d "$d" && "$(realpath -e -- "$d" 2>/dev/null)" == "$d" ]] || continue   # no symlink on the way
-    [[ "$id" =~ ^$UUID_RE$ ]] || continue
-    [[ "$id" == "$own" ]] && continue
-    grep -qxF "$id" <<<"$live" && continue
-    holds "$d" && continue
-    if (( remember )); then
-        sig="$(stat -c '%Y.%Z' -- "$d" 2>/dev/null)"
-        prev="$(awk -F'\t' -v d="$d" -v s="$sig" '$1 == d && $2 == s { print $3; exit }' <<<"$reported")"
-        if [[ "$prev" =~ ^[0-9]+$ ]]; then   # named on an earlier pass, unchanged since: no walk, no du
-            seen+="$d"$'\t'"$sig"$'\t'"$prev"$'\n'; old=$((old + 1)); old_kib=$((old_kib + prev))
-            continue
-        fi
+  d="${d%/}"; id="${d##*/}"
+  [[ -d "$d" && "$(realpath -e -- "$d" 2>/dev/null)" == "$d" ]] || continue   # no symlink on the way
+  [[ "$id" =~ ^$UUID_RE$ ]] || continue
+  [[ "$id" == "$own" ]] && continue
+  grep -qxF "$id" <<<"$live" && continue
+  holds "$d" && continue
+  if (( remember )); then
+    sig="$(stat -c '%Y.%Z' -- "$d" 2>/dev/null)"
+    prev="$(awk -F'\t' -v d="$d" -v s="$sig" '$1 == d && $2 == s { print $3; exit }' <<<"$reported")"
+    if [[ "$prev" =~ ^[0-9]+$ ]]; then   # named on an earlier pass, unchanged since: no walk, no du
+      seen+="$d"$'\t'"$sig"$'\t'"$prev"$'\n'; old=$((old + 1)); old_kib=$((old_kib + prev))
+      continue
     fi
-    [[ -n "$(find "$d" -mmin -"$IDLE_MIN" -print -quit 2>/dev/null)" ]] && continue
-    kib="$(du -sk "$d" 2>/dev/null | cut -f1)"
-    if [[ "$MODE" == on ]]; then
-        grep -qxF "$id" < <(live_ids) && continue   # resumed since the first look
-        rm -rf -- "$d" && { say "removed $d (${kib:-?} KiB)"; freed=$(( freed + ${kib:-0} )); n=$((n + 1)); }
-    else
-        say "would remove $d (${kib:-?} KiB)"; freed=$(( freed + ${kib:-0} )); n=$((n + 1))
-        (( remember )) && seen+="$d"$'\t'"$sig"$'\t'"${kib:-0}"$'\n'
-    fi
+  fi
+  [[ -n "$(find "$d" -mmin -"$IDLE_MIN" -print -quit 2>/dev/null)" ]] && continue
+  kib="$(du -sk "$d" 2>/dev/null | cut -f1)"
+  if [[ "$MODE" == on ]]; then
+    grep -qxF "$id" < <(live_ids) && continue   # resumed since the first look
+    rm -rf -- "$d" && { say "removed $d (${kib:-?} KiB)"; freed=$(( freed + ${kib:-0} )); n=$((n + 1)); }
+  else
+    say "would remove $d (${kib:-?} KiB)"; freed=$(( freed + ${kib:-0} )); n=$((n + 1))
+    (( remember )) && seen+="$d"$'\t'"$sig"$'\t'"${kib:-0}"$'\n'
+  fi
 done
 if (( remember )); then   # only this pass's folders: whatever is no longer gone is forgotten
-    if printf '%s' "$seen" > "$STATE.tmp" 2>/dev/null; then mv -f "$STATE.tmp" "$STATE"
-    else rm -f "$STATE.tmp" 2>/dev/null; fi
+  if printf '%s' "$seen" > "$STATE.tmp" 2>/dev/null; then mv -f "$STATE.tmp" "$STATE"
+  else rm -f "$STATE.tmp" 2>/dev/null; fi
 fi
 if [[ "$MODE" == on ]]; then
-    (( n )) && say "freed $n gone session folder(s), $(( freed / 1024 )) MiB"
+  (( n )) && say "freed $n gone session folder(s), $(( freed / 1024 )) MiB"
 elif (( n )); then
-    say "report only: $n gone session folder(s), $(( freed / 1024 )) MiB$( (( old )) && echo ", plus $old already reported ($(( old_kib / 1024 )) MiB)") (CLAUDE_SCRATCH_REAP=on removes them)"
+  say "report only: $n gone session folder(s), $(( freed / 1024 )) MiB$( (( old )) && echo ", plus $old already reported ($(( old_kib / 1024 )) MiB)") (CLAUDE_SCRATCH_REAP=on removes them)"
 fi
 
 # The warning near full.
 if [[ -n "${CLAUDE_SCRATCH_USE_PCT_OVERRIDE:-}" ]]; then
-    say "TEST SEAM ACTIVE: CLAUDE_SCRATCH_USE_PCT_OVERRIDE=$CLAUDE_SCRATCH_USE_PCT_OVERRIDE"
-    pct="$CLAUDE_SCRATCH_USE_PCT_OVERRIDE"
+  say "TEST SEAM ACTIVE: CLAUDE_SCRATCH_USE_PCT_OVERRIDE=$CLAUDE_SCRATCH_USE_PCT_OVERRIDE"
+  pct="$CLAUDE_SCRATCH_USE_PCT_OVERRIDE"
 else
-    pct="$(df -P "$ROOT" 2>/dev/null | awk 'NR == 2 { sub("%", "", $5); print $5 }')"
+  pct="$(df -P "$ROOT" 2>/dev/null | awk 'NR == 2 { sub("%", "", $5); print $5 }')"
 fi
 if [[ "$pct" =~ ^[0-9]+$ && "$WARN_PCT" =~ ^[0-9]+$ ]] && (( pct > WARN_PCT )); then
-    top="$(du -sk "$ROOT"/* "$ROOT"/.[!.]* 2>/dev/null | sort -rn | head -n 5 \
+  top="$(du -sk "$ROOT"/* "$ROOT"/.[!.]* 2>/dev/null | sort -rn | head -n 5 \
         | awk -F'\t' '{ printf "%s%s (%d MiB)", (NR > 1 ? ", " : ""), $2, $1 / 1024 }')"
-    say "WARNING: $ROOT is ${pct}% full (over ${WARN_PCT}%). Largest: ${top:-none}"
+  say "WARNING: $ROOT is ${pct}% full (over ${WARN_PCT}%). Largest: ${top:-none}"
 fi
 exit 0

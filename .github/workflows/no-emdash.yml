@@ -1,15 +1,16 @@
 name: Em-dash gate
 
-# The brand rule (founder directive 2026-07-24) bans U+2014 outright across every
+# Our writing rule (since 2026-07-24) bans U+2014 outright across every
 # Cosyte surface, and names commit messages explicitly. This repo violated it
 # wholesale until 2026-07-30: 1,026 occurrences across 45 tracked files, plus the
 # GitHub repo description. This gate exists so that cannot come back.
 #
-# TWO JOBS, AND ONLY ONE IS REQUIRED:
+# TWO JOBS, AND ONLY ONE MAY BLOCK A MERGE:
 #
-#   `no-emdash` scans the tracked files. The `ci-required-checks` ruleset requires
-#   it by that name: rename it and every pull request waits on a context nothing
-#   emits.
+#   `no-emdash` scans the tracked files. A ruleset names a check by its job name,
+#   so never rename it: a renamed job leaves every pull request waiting on a
+#   context nothing emits. Read the live ruleset with
+#   `gh api repos/cosyte/claude-containers/rules/branches/main`.
 #
 #   `no-emdash-messages` scans the PR title, body, and commit messages, and must
 #   never be required: Dependabot pastes upstream release notes into a PR body,
@@ -30,10 +31,10 @@ name: Em-dash gate
 #   scan is a checkout and one gate run, so it costs little to re-run on `edited`, and
 #   one file is one thing to read.
 #
-# The gate is `no-emdash` from @cosyte/script-utils, at the one exact version in
-# SCRIPT_UTILS below; the Makefile and package.json name the same version. Run it
-# locally with `npm run check:no-emdash`, and check PR text with
-# `npx -y @cosyte/script-utils@0.1.16 no-emdash --stdin "PR text"`.
+# The gate is `cosyte-no-emdash` from @cosyte/script-utils, this repo's one
+# devDependency, at the version pnpm-lock.yaml pins. Run it locally with
+# `pnpm check:no-emdash`, and check PR text with
+# `pnpm exec cosyte-no-emdash --stdin "PR text"`.
 
 on:
   push:
@@ -51,9 +52,6 @@ on:
 permissions:
   contents: read
 
-env:
-  SCRIPT_UTILS: "@cosyte/script-utils@0.1.16"
-
 jobs:
   no-emdash:
     runs-on: ubuntu-latest
@@ -61,12 +59,16 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "22"
+          cache: pnpm
+      - name: install the dash gate (pnpm-lock.yaml)
+        run: pnpm install --frozen-lockfile
 
       - name: Check tracked files
-        run: npx -y "$SCRIPT_UTILS" no-emdash
+        run: pnpm exec cosyte-no-emdash
 
   no-emdash-messages:
     # Pull requests only: on a push to main the message is already written, and
@@ -81,9 +83,13 @@ jobs:
           # default shallow clone does not contain the base commit.
           fetch-depth: 0
 
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "22"
+          cache: pnpm
+      - name: install the dash gate (pnpm-lock.yaml)
+        run: pnpm install --frozen-lockfile
 
       # The rule names commit messages explicitly, and a squash merge composes its
       # message from the PR title, the PR body, and the branch commits, so all three
@@ -107,5 +113,5 @@ jobs:
             printf '%s\n' "$PR_BODY"
             git log --format=%B "$BASE_SHA..$HEAD_SHA"
           } > "$RUNNER_TEMP/pr-messages.txt"
-          npx -y "$SCRIPT_UTILS" no-emdash --stdin "the PR title, body, or commit messages" \
+          pnpm exec cosyte-no-emdash --stdin "the PR title, body, or commit messages" \
             < "$RUNNER_TEMP/pr-messages.txt"

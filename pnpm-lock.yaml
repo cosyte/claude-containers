@@ -1,0 +1,24 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+importers:
+
+  .:
+    devDependencies:
+      '@cosyte/script-utils':
+        specifier: ^0.1.16
+        version: 0.1.16
+
+packages:
+
+  '@cosyte/script-utils@0.1.16':
+    resolution: {integrity: sha512-ixZ5a1b1PBdAuc7M5J7F5CJ8rPjBu3gr/SRp25Jc7Hyxd/0Ztf57X27042JEfa14V273mVOl4/NzR7RpmyAqeQ==}
+    engines: {node: '>=22.14'}
+    hasBin: true
+
+snapshots:
+
+  '@cosyte/script-utils@0.1.16': {}

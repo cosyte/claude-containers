@@ -33,53 +33,53 @@ chmod 700 "$KEYS_DIR" 2>/dev/null || log "WARNING: could not set $KEYS_DIR to mo
 gitkey_pub=""
 gitkey_fp=""
 if [[ -s "$GITKEY_SRC" ]]; then
-    if [[ ! "${CLAUDE_BROKER_GIT_KEY:-}" =~ ^(0|false|no|off)$ ]] \
-       && gosu "$CLAUDE_USER" test -r "$GITKEY_SRC" 2>/dev/null; then
-        die "the git key at $GITKEY_SRC is readable by $CLAUDE_USER, so brokering it would not keep it from the agent.
+  if [[ ! "${CLAUDE_BROKER_GIT_KEY:-}" =~ ^(0|false|no|off)$ ]] \
+     && gosu "$CLAUDE_USER" test -r "$GITKEY_SRC" 2>/dev/null; then
+    die "the git key at $GITKEY_SRC is readable by $CLAUDE_USER, so brokering it would not keep it from the agent.
        $KEYS_DIR must be the image's root-only directory (here: $(stat -c 'owner %U, mode %a' "$KEYS_DIR" 2>/dev/null)).
        Mount the key FILE at $GITKEY_SRC, never a host directory at $KEYS_DIR.
        CLAUDE_BROKER_GIT_KEY=0 accepts an agent-readable key instead."
-    fi
-    # Its public half ("type key"), derived as root from the key itself. -P '' never prompts:
-    # a passphrase-protected key gives nothing, and the broker cannot load one either.
-    gitkey_pub="$(ssh-keygen -y -P '' -f "$GITKEY_SRC" 2>/dev/null </dev/null \
+  fi
+  # Its public half ("type key"), derived as root from the key itself. -P '' never prompts:
+  # a passphrase-protected key gives nothing, and the broker cannot load one either.
+  gitkey_pub="$(ssh-keygen -y -P '' -f "$GITKEY_SRC" 2>/dev/null </dev/null \
         | awk 'NR == 1 && $2 ~ /^AAAA/ { print $1, $2 }' || true)"
-    gitkey_fp="$(ssh-keygen -lf - <<<"$gitkey_pub" 2>/dev/null | awk '{ print $2; exit }' || true)"
-    if [[ -n "$gitkey_pub" ]]; then
-        log "Git key for SSH     : refused for SSH logins here ($gitkey_fp, sshd RevokedKeys)"
-    else
-        log "WARNING: could not derive the git key's public half (passphrase-protected?), so sshd"
-        log "WARNING: here is not told to refuse it for SSH logins."
-    fi
+  gitkey_fp="$(ssh-keygen -lf - <<<"$gitkey_pub" 2>/dev/null | awk '{ print $2; exit }' || true)"
+  if [[ -n "$gitkey_pub" ]]; then
+    log "Git key for SSH     : refused for SSH logins here ($gitkey_fp, sshd RevokedKeys)"
+  else
+    log "WARNING: could not derive the git key's public half (passphrase-protected?), so sshd"
+    log "WARNING: here is not told to refuse it for SSH logins."
+  fi
 fi
 install -m 644 <(if [[ -n "$gitkey_pub" ]]; then printf '%s\n' "$gitkey_pub"; fi) "$REVOKED_KEYS"
 if [[ -s "$AUTHKEYS_SRC" ]]; then
-    # ~/.ssh is the agent's, so the agent writes its copy (agent_put, §0a's): a root
-    # install by that name would follow a symlink swapped in before its chmod. Root reads only
-    # the root-only mounted file, never the copy.
-    agent_put "$AUTHKEYS_DST" 600 < "$AUTHKEYS_SRC"
-    # Fingerprints, as sshd reads the file: options, cert-authority, every key-type name.
-    authkeys_fps="$(ssh-keygen -lf "$AUTHKEYS_SRC" 2>/dev/null | awk '{ print $2 }' || true)"
-    authkeys_n="$(grep -c . <<<"$authkeys_fps" || true)"
-    authkeys_git=0
-    [[ -z "$gitkey_fp" ]] || authkeys_git="$(grep -cxF -- "$gitkey_fp" <<<"$authkeys_fps" || true)"
-    if (( authkeys_git > 0 )); then
-        log "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
-        log "GIT KEY IN AUTHORIZED_KEYS: the git key ($gitkey_fp) is also in the mounted"
-        log "authorized_keys. Every session signs with the git key through its agent, so a container"
-        log "that accepts it for SSH can be entered from every session. sshd here refuses it (see"
-        log "above), but keep it out: put only your own login keys in SSH_AUTHORIZED_KEYS, never"
-        log "the git key's public half. How: docs/security-notes.md, SSH keys."
-        log "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
-    fi
-    if (( authkeys_n - authkeys_git > 0 )); then
-        log "Installed authorized_keys for SSH ($(( authkeys_n - authkeys_git )) login key(s))"
-    else
-        log "WARNING: authorized_keys holds no login key sshd will accept: SSH will be unusable;"
-        log "         Remote Control still works."
-    fi
+  # ~/.ssh is the agent's, so the agent writes its copy (agent_put, §0a's): a root
+  # install by that name would follow a symlink swapped in before its chmod. Root reads only
+  # the root-only mounted file, never the copy.
+  agent_put "$AUTHKEYS_DST" 600 < "$AUTHKEYS_SRC"
+  # Fingerprints, as sshd reads the file: options, cert-authority, every key-type name.
+  authkeys_fps="$(ssh-keygen -lf "$AUTHKEYS_SRC" 2>/dev/null | awk '{ print $2 }' || true)"
+  authkeys_n="$(grep -c . <<<"$authkeys_fps" || true)"
+  authkeys_git=0
+  [[ -z "$gitkey_fp" ]] || authkeys_git="$(grep -cxF -- "$gitkey_fp" <<<"$authkeys_fps" || true)"
+  if (( authkeys_git > 0 )); then
+    log "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
+    log "GIT KEY IN AUTHORIZED_KEYS: the git key ($gitkey_fp) is also in the mounted"
+    log "authorized_keys. Every session signs with the git key through its agent, so a container"
+    log "that accepts it for SSH can be entered from every session. sshd here refuses it (see"
+    log "above), but keep it out: put only your own login keys in SSH_AUTHORIZED_KEYS, never"
+    log "the git key's public half. How: docs/security-notes.md, SSH keys."
+    log "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
+  fi
+  if (( authkeys_n - authkeys_git > 0 )); then
+    log "Installed authorized_keys for SSH ($(( authkeys_n - authkeys_git )) login key(s))"
+  else
+    log "WARNING: authorized_keys holds no login key sshd will accept: SSH will be unusable;"
+    log "         Remote Control still works."
+  fi
 else
-    log "WARNING: no authorized_keys mounted at $AUTHKEYS_SRC"
-    log "         SSH will be unusable; Remote Control still works."
+  log "WARNING: no authorized_keys mounted at $AUTHKEYS_SRC"
+  log "         SSH will be unusable; Remote Control still works."
 fi
 unset gitkey_pub gitkey_fp authkeys_fps authkeys_n authkeys_git

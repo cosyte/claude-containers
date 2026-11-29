@@ -33,94 +33,94 @@ git_brokered=0                                            # outcome flag; test/u
 BROKER_RUN_DIR="/run/claude"                              # root-owned socket dir
 BROKER_PROFILE_D="/etc/profile.d/claude-ssh-agent.sh"     # login-shell SSH_AUTH_SOCK export
 if [[ -s "$GITKEY_SRC" ]]; then
-    # ~/.ssh and its entries are the agent's, so every file written there below is written by
-    # the agent (agent_put, §0a's), never by root by name: a root write, chown or chmod
-    # of a name there would follow a symlink swapped in between two of its steps. The config is
-    # built here and written once, at the end of this block.
-    ssh_config='Host *
+  # ~/.ssh and its entries are the agent's, so every file written there below is written by
+  # the agent (agent_put, §0a's), never by root by name: a root write, chown or chmod
+  # of a name there would follow a symlink swapped in between two of its steps. The config is
+  # built here and written once, at the end of this block.
+  ssh_config='Host *
     StrictHostKeyChecking accept-new
     UserKnownHostsFile ~/.ssh/known_hosts
 '
-    if [[ "${CLAUDE_BROKER_GIT_KEY:-}" =~ ^(0|false|no|off)$ ]]; then
-        # THE EXPLICIT OPT-OUT, and the only path that writes a readable key.
-        # Drop any relay export a previous brokered boot of THIS container left
-        # in /etc/profile.d: `docker restart` keeps the container filesystem, so
-        # without this a login shell would point SSH_AUTH_SOCK at a dead socket.
-        rm -f "$BROKER_PROFILE_D"
-        # Root reads the root-only mounted key; the agent writes its copy.
-        agent_put "$CLAUDE_HOME/.ssh/id_ed25519" 600 < "$GITKEY_SRC"
-        ssh_config+=$'Host *\n    IdentityFile ~/.ssh/id_ed25519\n'
-        log "Git SSH key         : installed as a readable file at ~/.ssh/id_ed25519 (CLAUDE_BROKER_GIT_KEY=${CLAUDE_BROKER_GIT_KEY} opt-out)"
-        log "Deploy key readable : YES. The agent user can read this deploy key's private bytes (mode 600, owned by $CLAUDE_USER). Unset CLAUDE_BROKER_GIT_KEY to broker it instead."
-    else
-        # Key lives only in a ROOT ssh-agent's memory (+ the root-only mounted
-        # key file). ssh-agent rejects cross-uid peers, so a root socat relay
-        # exposes a claude-usable socket and forwards to the root agent: claude
-        # signs through it (git push works) but can neither extract the key
-        # (agent protocol never returns private keys) nor read root's memory.
-        #
-        # FIRST, delete any readable key file an EARLIER boot of this same
-        # container installed. `docker restart` keeps the container filesystem,
-        # so a container that once ran with CLAUDE_BROKER_GIT_KEY=0 and is
-        # restarted without it would otherwise broker the key AND leave the old
-        # agent-readable copy sitting in ~/.ssh. Brokering has to mean the bytes
-        # are gone from the agent's home, not merely that this boot did not add
-        # them. (The ssh config was rewritten from scratch above, so its
-        # IdentityFile line is already gone.)
-        # As the agent: ~/.ssh is an entry in its home, and a root rm by a path through it would
-        # follow a link swapped in at ~/.ssh.
-        as_agent rm -f "$CLAUDE_HOME/.ssh/id_ed25519" "$CLAUDE_HOME/.ssh/id_ed25519.pub"
-        mkdir -p "$BROKER_RUN_DIR" && chmod 711 "$BROKER_RUN_DIR"
-        AGENT_SOCK="$BROKER_RUN_DIR/agent-root.sock"     # root-only
-        CLAUDE_SOCK="$BROKER_RUN_DIR/agent.sock"         # claude-usable, via relay
-        rm -f "$AGENT_SOCK" "$CLAUDE_SOCK"
-        if ssh-agent -a "$AGENT_SOCK" >/dev/null 2>&1; then
-            for _ in 1 2 3 4 5 6 7 8 9 10; do [[ -S "$AGENT_SOCK" ]] && break; sleep 0.2; done
-        fi
-        if [[ -S "$AGENT_SOCK" ]] && SSH_AUTH_SOCK="$AGENT_SOCK" ssh-add "$GITKEY_SRC" >/dev/null 2>&1; then
-            socat "UNIX-LISTEN:$CLAUDE_SOCK,fork,mode=0600,user=$CLAUDE_USER" \
-                  "UNIX-CONNECT:$AGENT_SOCK" >/dev/null 2>&1 &
-            for _ in 1 2 3 4 5 6 7 8 9 10; do [[ -S "$CLAUDE_SOCK" ]] && break; sleep 0.2; done
-        fi
-        if [[ -S "$CLAUDE_SOCK" ]]; then
-            chmod 600 "$AGENT_SOCK" 2>/dev/null || true     # keep the real agent root-only
-            export SSH_AUTH_SOCK="$CLAUDE_SOCK"
-            printf 'export SSH_AUTH_SOCK=%s\n' "$CLAUDE_SOCK" > "$BROKER_PROFILE_D"
-            # shellcheck disable=SC2034  # outcome flag, read by test/unit.sh
-            git_brokered=1
-            log "Git SSH key broker  : key held in a root ssh-agent (claude signs via relay, cannot read it)"
-            log "Deploy key readable : NO. The agent user cannot read this deploy key's private bytes: the mounted key is in a root-only directory (§4), no key file exists under $CLAUDE_HOME, and signing happens inside a root-owned ssh-agent."
-        else
-            # FAIL CLOSED: no readable-file fallback, ever. Loud, because the
-            # operator's git pushes over this key will now fail and the reason
-            # has to be on the first screen of `docker logs`.
-            rm -f "$AGENT_SOCK" "$CLAUDE_SOCK" "$BROKER_PROFILE_D"
-            log "Git SSH key broker  : ERROR, the ssh-agent/relay could not be established."
-            log "Git SSH key broker  : ERROR, NOT falling back to a readable key file. git cannot authenticate with this deploy key for this boot."
-            log "Git SSH key broker  : ERROR, set CLAUDE_BROKER_GIT_KEY=0 to accept an agent-readable key instead, then restart the container."
-            log "Deploy key readable : NO. The agent user cannot read this deploy key's private bytes: brokering failed and no key file was installed, so git has no key to authenticate with."
-        fi
+  if [[ "${CLAUDE_BROKER_GIT_KEY:-}" =~ ^(0|false|no|off)$ ]]; then
+    # THE EXPLICIT OPT-OUT, and the only path that writes a readable key.
+    # Drop any relay export a previous brokered boot of THIS container left
+    # in /etc/profile.d: `docker restart` keeps the container filesystem, so
+    # without this a login shell would point SSH_AUTH_SOCK at a dead socket.
+    rm -f "$BROKER_PROFILE_D"
+    # Root reads the root-only mounted key; the agent writes its copy.
+    agent_put "$CLAUDE_HOME/.ssh/id_ed25519" 600 < "$GITKEY_SRC"
+    ssh_config+=$'Host *\n    IdentityFile ~/.ssh/id_ed25519\n'
+    log "Git SSH key         : installed as a readable file at ~/.ssh/id_ed25519 (CLAUDE_BROKER_GIT_KEY=${CLAUDE_BROKER_GIT_KEY} opt-out)"
+    log "Deploy key readable : YES. The agent user can read this deploy key's private bytes (mode 600, owned by $CLAUDE_USER). Unset CLAUDE_BROKER_GIT_KEY to broker it instead."
+  else
+    # Key lives only in a ROOT ssh-agent's memory (+ the root-only mounted
+    # key file). ssh-agent rejects cross-uid peers, so a root socat relay
+    # exposes a claude-usable socket and forwards to the root agent: claude
+    # signs through it (git push works) but can neither extract the key
+    # (agent protocol never returns private keys) nor read root's memory.
+    #
+    # FIRST, delete any readable key file an EARLIER boot of this same
+    # container installed. `docker restart` keeps the container filesystem,
+    # so a container that once ran with CLAUDE_BROKER_GIT_KEY=0 and is
+    # restarted without it would otherwise broker the key AND leave the old
+    # agent-readable copy sitting in ~/.ssh. Brokering has to mean the bytes
+    # are gone from the agent's home, not merely that this boot did not add
+    # them. (The ssh config was rewritten from scratch above, so its
+    # IdentityFile line is already gone.)
+    # As the agent: ~/.ssh is an entry in its home, and a root rm by a path through it would
+    # follow a link swapped in at ~/.ssh.
+    as_agent rm -f "$CLAUDE_HOME/.ssh/id_ed25519" "$CLAUDE_HOME/.ssh/id_ed25519.pub"
+    mkdir -p "$BROKER_RUN_DIR" && chmod 711 "$BROKER_RUN_DIR"
+    AGENT_SOCK="$BROKER_RUN_DIR/agent-root.sock"     # root-only
+    CLAUDE_SOCK="$BROKER_RUN_DIR/agent.sock"         # claude-usable, via relay
+    rm -f "$AGENT_SOCK" "$CLAUDE_SOCK"
+    if ssh-agent -a "$AGENT_SOCK" >/dev/null 2>&1; then
+      for _ in 1 2 3 4 5 6 7 8 9 10; do [[ -S "$AGENT_SOCK" ]] && break; sleep 0.2; done
     fi
-    printf '%s' "$ssh_config" | agent_put "$CLAUDE_HOME/.ssh/config" 600
-    unset ssh_config
+    if [[ -S "$AGENT_SOCK" ]] && SSH_AUTH_SOCK="$AGENT_SOCK" ssh-add "$GITKEY_SRC" >/dev/null 2>&1; then
+      socat "UNIX-LISTEN:$CLAUDE_SOCK,fork,mode=0600,user=$CLAUDE_USER" \
+          "UNIX-CONNECT:$AGENT_SOCK" >/dev/null 2>&1 &
+      for _ in 1 2 3 4 5 6 7 8 9 10; do [[ -S "$CLAUDE_SOCK" ]] && break; sleep 0.2; done
+    fi
+    if [[ -S "$CLAUDE_SOCK" ]]; then
+      chmod 600 "$AGENT_SOCK" 2>/dev/null || true     # keep the real agent root-only
+      export SSH_AUTH_SOCK="$CLAUDE_SOCK"
+      printf 'export SSH_AUTH_SOCK=%s\n' "$CLAUDE_SOCK" > "$BROKER_PROFILE_D"
+      # shellcheck disable=SC2034  # outcome flag, read by test/unit.sh
+      git_brokered=1
+      log "Git SSH key broker  : key held in a root ssh-agent (claude signs via relay, cannot read it)"
+      log "Deploy key readable : NO. The agent user cannot read this deploy key's private bytes: the mounted key is in a root-only directory (§4), no key file exists under $CLAUDE_HOME, and signing happens inside a root-owned ssh-agent."
+    else
+      # FAIL CLOSED: no readable-file fallback, ever. Loud, because the
+      # operator's git pushes over this key will now fail and the reason
+      # has to be on the first screen of `docker logs`.
+      rm -f "$AGENT_SOCK" "$CLAUDE_SOCK" "$BROKER_PROFILE_D"
+      log "Git SSH key broker  : ERROR, the ssh-agent/relay could not be established."
+      log "Git SSH key broker  : ERROR, NOT falling back to a readable key file. git cannot authenticate with this deploy key for this boot."
+      log "Git SSH key broker  : ERROR, set CLAUDE_BROKER_GIT_KEY=0 to accept an agent-readable key instead, then restart the container."
+      log "Deploy key readable : NO. The agent user cannot read this deploy key's private bytes: brokering failed and no key file was installed, so git has no key to authenticate with."
+    fi
+  fi
+  printf '%s' "$ssh_config" | agent_put "$CLAUDE_HOME/.ssh/config" 600
+  unset ssh_config
 else
-    log "No git SSH key mounted at $GITKEY_SRC (https/public repos still work)"
-    log "Deploy key readable : n/a, no deploy key is mounted, so there is nothing to read."
+  log "No git SSH key mounted at $GITKEY_SRC (https/public repos still work)"
+  log "Deploy key readable : n/a, no deploy key is mounted, so there is nothing to read."
 fi
 
 # Git identity: env vars win; otherwise inherit whatever the launcher passed
 # from the host's git config. Applied to the claude user's global config.
 git_id() {
-    local k="$1" v="$2"
-    [[ -n "$v" ]] && asclaude git config --global "$k" "$v" || true
+  local k="$1" v="$2"
+  [[ -n "$v" ]] && asclaude git config --global "$k" "$v" || true
 }
 git_id user.name  "${GIT_AUTHOR_NAME:-}"
 git_id user.email "${GIT_AUTHOR_EMAIL:-}"
 # safe.directory is multi-valued: `--add` every boot would append a duplicate
 # line per restart. Add it only if it isn't already present.
 asclaude git config --global --get-all safe.directory 2>/dev/null \
-    | grep -qxF "$WORKSPACE" \
-    || asclaude git config --global --add safe.directory "$WORKSPACE" || true
+  | grep -qxF "$WORKSPACE" \
+  || asclaude git config --global --add safe.directory "$WORKSPACE" || true
 export GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL
 
 # Secret guard: a fleet-wide pre-commit hook (global core.hooksPath) that blocks
@@ -129,18 +129,18 @@ export GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL
 # Disable with CLAUDE_SECRET_GUARD=0. The hook chains to a repo's own pre-commit.
 HOOKS_DIR="$CLAUDE_HOME/.claude-hooks"
 case "${CLAUDE_SECRET_GUARD:-1}" in
-    0|false|no|off)
-        asclaude git config --global --unset core.hooksPath 2>/dev/null || true
-        log "Secret guard         : disabled (CLAUDE_SECRET_GUARD=0)" ;;
-    *)
-        # ~/.claude-hooks is agent-owned; drop a symlink the agent may have left at it (never
-        # follow it), and let the agent make the directory and the hook link in it (as_agent):
-        # a root `ln` or `chown` by a name there would act on whatever the agent swapped in.
-        [[ -L "$HOOKS_DIR" ]] && as_agent rm -f "$HOOKS_DIR"
-        asclaude mkdir -p "$HOOKS_DIR"
-        as_agent ln -sf /usr/local/bin/claude-secret-guard "$HOOKS_DIR/pre-commit"
-        asclaude git config --global core.hooksPath "$HOOKS_DIR"
-        log "Secret guard         : on (blocks committing secrets; bypass with git commit --no-verify)" ;;
+  0|false|no|off)
+    asclaude git config --global --unset core.hooksPath 2>/dev/null || true
+    log "Secret guard         : disabled (CLAUDE_SECRET_GUARD=0)" ;;
+  *)
+    # ~/.claude-hooks is agent-owned; drop a symlink the agent may have left at it (never
+    # follow it), and let the agent make the directory and the hook link in it (as_agent):
+    # a root `ln` or `chown` by a name there would act on whatever the agent swapped in.
+    [[ -L "$HOOKS_DIR" ]] && as_agent rm -f "$HOOKS_DIR"
+    asclaude mkdir -p "$HOOKS_DIR"
+    as_agent ln -sf /usr/local/bin/claude-secret-guard "$HOOKS_DIR/pre-commit"
+    asclaude git config --global core.hooksPath "$HOOKS_DIR"
+    log "Secret guard         : on (blocks committing secrets; bypass with git commit --no-verify)" ;;
 esac
 
 # GitHub HTTPS auth (dynamic, additive): when GH_TOKEN is supplied, wire the
@@ -149,13 +149,13 @@ esac
 # a session can use either transport. `gh auth setup-git` resets the helper
 # before re-adding its own, so running it on every boot stays idempotent.
 if [[ -n "${GH_TOKEN:-}" ]]; then
-    if asclaude gh auth setup-git --hostname github.com >/dev/null 2>&1; then
-        log "GH_TOKEN set: gh wired in as git credential helper (HTTPS + SSH both usable)"
-    else
-        log "WARNING: 'gh auth setup-git' failed; HTTPS git auth via GH_TOKEN unavailable"
-    fi
+  if asclaude gh auth setup-git --hostname github.com >/dev/null 2>&1; then
+    log "GH_TOKEN set: gh wired in as git credential helper (HTTPS + SSH both usable)"
+  else
+    log "WARNING: 'gh auth setup-git' failed; HTTPS git auth via GH_TOKEN unavailable"
+  fi
 else
-    log "No GH_TOKEN: git uses the SSH deploy key only; gh CLI is unauthenticated"
+  log "No GH_TOKEN: git uses the SSH deploy key only; gh CLI is unauthenticated"
 fi
 
 # >>> GH_TOKEN for SSH logins (test/git-unit.sh runs this block against a sandbox)
@@ -173,18 +173,18 @@ fi
 SSHD_TOKEN_CONF="/etc/ssh/sshd_config.d/claude-gh-token.conf"   # root-only, Included by sshd_config
 rm -f "$SSHD_TOKEN_CONF"
 if [[ -n "${GH_TOKEN:-}" ]]; then
-    _tc=""
-    if [[ ! "$GH_TOKEN" =~ ^[A-Za-z0-9_.-]+$ ]]; then
-        log "WARNING: GH_TOKEN holds a character outside A-Z a-z 0-9 _ . -, so it is not written into sshd's config: SSH logins have no GH_TOKEN (the sessions still do)"
-    elif mkdir -p "${SSHD_TOKEN_CONF%/*}" \
-         && _tc="$(mktemp "${SSHD_TOKEN_CONF%/*}/.claude-gh-token.XXXXXX")" \
-         && printf 'SetEnv GH_TOKEN=%s\n' "$GH_TOKEN" > "$_tc" \
-         && chmod 600 "$_tc" && mv -fT "$_tc" "$SSHD_TOKEN_CONF"; then
-        log "GH_TOKEN for SSH    : every SSH login gets it too (sshd SetEnv from a root-only file)"
-    else
-        [[ -z "$_tc" ]] || rm -f "$_tc"
-        log "WARNING: could not write sshd's GH_TOKEN file: SSH logins have no GH_TOKEN (the sessions still do)"
-    fi
-    unset _tc
+  _tc=""
+  if [[ ! "$GH_TOKEN" =~ ^[A-Za-z0-9_.-]+$ ]]; then
+    log "WARNING: GH_TOKEN holds a character outside A-Z a-z 0-9 _ . -, so it is not written into sshd's config: SSH logins have no GH_TOKEN (the sessions still do)"
+  elif mkdir -p "${SSHD_TOKEN_CONF%/*}" \
+     && _tc="$(mktemp "${SSHD_TOKEN_CONF%/*}/.claude-gh-token.XXXXXX")" \
+     && printf 'SetEnv GH_TOKEN=%s\n' "$GH_TOKEN" > "$_tc" \
+     && chmod 600 "$_tc" && mv -fT "$_tc" "$SSHD_TOKEN_CONF"; then
+    log "GH_TOKEN for SSH    : every SSH login gets it too (sshd SetEnv from a root-only file)"
+  else
+    [[ -z "$_tc" ]] || rm -f "$_tc"
+    log "WARNING: could not write sshd's GH_TOKEN file: SSH logins have no GH_TOKEN (the sessions still do)"
+  fi
+  unset _tc
 fi
 # <<< GH_TOKEN for SSH logins

@@ -42,33 +42,33 @@ DEEP=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa
 # setup: one folder per case under /scratch/claude-1000/-workspace-x/, all old but FRESH, and a
 # fake /proc with a process holding each kept one.
 setup() {
-    rm -rf "$S" "$P" "$C" "$TMPD/outside" "$STATE"
-    local id d
-    for id in $GONE $ENVIRON $FD $CWD $FRESH $OWN $IDLE $CMDLINE $DEADJSON $DEEP; do
-        d="$S/claude-1000/-workspace-x/$id"
-        mkdir -p "$d/sub"; head -c 4096 /dev/zero > "$d/sub/blob"
-        [[ "$id" == "$FRESH" ]] || touch -d '7 hours ago' "$d/sub/blob" "$d/sub" "$d"
-    done
-    mkdir -p "$S/claude-1000/-workspace-x/not-a-session" "$P/100/fd" "$P/200/fd" "$P/300/fd"
-    touch -d '7 hours ago' "$S/claude-1000/-workspace-x/not-a-session"
-    printf 'HOME=/home/claude\0CLAUDE_CODE_SESSION_ID=%s\0' "$ENVIRON" > "$P/100/environ"
-    ln -s "$S/claude-1000/-workspace-x/$FD/sub/blob" "$P/200/fd/3"
-    ln -s / "$P/200/cwd"; : > "$P/200/environ"
-    ln -s "$S/claude-1000/-workspace-x/$CWD/sub" "$P/300/cwd"; : > "$P/300/environ"
-    # An idle session: its id is only in Claude Code's sessions/<pid>.json, and that pid lives.
-    mkdir -p "$C/sessions" "$P/400" "$P/500"
-    printf '{"pid":400,"sessionId":"%s"}' "$IDLE" > "$C/sessions/400.json"
-    printf '{"pid":401,"sessionId":"%s"}' "$DEADJSON" > "$C/sessions/401.json"
-    printf 'claude\0--resume\0%s\0' "$CMDLINE" > "$P/500/cmdline"
-    # Fresh deep inside an old folder.
-    mkdir -p "$S/claude-1000/-workspace-x/$DEEP/a/b"; : > "$S/claude-1000/-workspace-x/$DEEP/a/b/new"
-    touch -d '7 hours ago' "$S/claude-1000/-workspace-x/$DEEP/a/b" "$S/claude-1000/-workspace-x/$DEEP/a" "$S/claude-1000/-workspace-x/$DEEP"
-    # A project folder that is a symlink out of /scratch, to an old gone-looking session.
-    mkdir -p "$TMPD/outside/$GONE"; touch -d '7 hours ago' "$TMPD/outside/$GONE" "$TMPD/outside"
-    ln -s "$TMPD/outside" "$S/claude-1000/-workspace-link"
+  rm -rf "$S" "$P" "$C" "$TMPD/outside" "$STATE"
+  local id d
+  for id in $GONE $ENVIRON $FD $CWD $FRESH $OWN $IDLE $CMDLINE $DEADJSON $DEEP; do
+    d="$S/claude-1000/-workspace-x/$id"
+    mkdir -p "$d/sub"; head -c 4096 /dev/zero > "$d/sub/blob"
+    [[ "$id" == "$FRESH" ]] || touch -d '7 hours ago' "$d/sub/blob" "$d/sub" "$d"
+  done
+  mkdir -p "$S/claude-1000/-workspace-x/not-a-session" "$P/100/fd" "$P/200/fd" "$P/300/fd"
+  touch -d '7 hours ago' "$S/claude-1000/-workspace-x/not-a-session"
+  printf 'HOME=/home/claude\0CLAUDE_CODE_SESSION_ID=%s\0' "$ENVIRON" > "$P/100/environ"
+  ln -s "$S/claude-1000/-workspace-x/$FD/sub/blob" "$P/200/fd/3"
+  ln -s / "$P/200/cwd"; : > "$P/200/environ"
+  ln -s "$S/claude-1000/-workspace-x/$CWD/sub" "$P/300/cwd"; : > "$P/300/environ"
+  # An idle session: its id is only in Claude Code's sessions/<pid>.json, and that pid lives.
+  mkdir -p "$C/sessions" "$P/400" "$P/500"
+  printf '{"pid":400,"sessionId":"%s"}' "$IDLE" > "$C/sessions/400.json"
+  printf '{"pid":401,"sessionId":"%s"}' "$DEADJSON" > "$C/sessions/401.json"
+  printf 'claude\0--resume\0%s\0' "$CMDLINE" > "$P/500/cmdline"
+  # Fresh deep inside an old folder.
+  mkdir -p "$S/claude-1000/-workspace-x/$DEEP/a/b"; : > "$S/claude-1000/-workspace-x/$DEEP/a/b/new"
+  touch -d '7 hours ago' "$S/claude-1000/-workspace-x/$DEEP/a/b" "$S/claude-1000/-workspace-x/$DEEP/a" "$S/claude-1000/-workspace-x/$DEEP"
+  # A project folder that is a symlink out of /scratch, to an old gone-looking session.
+  mkdir -p "$TMPD/outside/$GONE"; touch -d '7 hours ago' "$TMPD/outside/$GONE" "$TMPD/outside"
+  ln -s "$TMPD/outside" "$S/claude-1000/-workspace-link"
 }
 run() { CLAUDE_CONFIG_DIR="$C" CLAUDE_SCRATCH_ROOT="$S" CLAUDE_SCRATCH_PROC="$P" CLAUDE_CODE_SESSION_ID="$OWN" \
-    CLAUDE_SCRATCH_REAP_STATE="$STATE" PATH="$TMPD/bin:$PATH" "$REAP" "$@"; }
+  CLAUDE_SCRATCH_REAP_STATE="$STATE" PATH="$TMPD/bin:$PATH" "$REAP" "$@"; }
 du_calls() { local n; n="$(wc -l < "$TMPD/du.calls" 2>/dev/null)"; echo "${n:-0}"; }
 has() { [[ -d "$S/claude-1000/-workspace-x/$1" ]]; }
 
@@ -109,7 +109,7 @@ out1="$(CLAUDE_SCRATCH_USE_PCT_OVERRIDE=10 run)"; du1="$(du_calls)"
 out2="$(CLAUDE_SCRATCH_USE_PCT_OVERRIDE=10 run)"; du2="$(du_calls)"
 check "the first pass names the gone folders" test "$(grep -c 'would remove' <<<"$out1")" -eq 2
 check "the second pass names none again, and prints no summary" \
-    bash -c "! grep -qE 'would remove|report only' <<<'$out2'"
+  bash -c "! grep -qE 'would remove|report only' <<<'$out2'"
 check "the second pass runs no du on them" test "$du2" -eq "$du1"
 check "what was named is recorded" grep -qF "$S/claude-1000/-workspace-x/$GONE"$'\t' "$STATE"
 G="$S/claude-1000/-workspace-x/$GONE"

@@ -8,12 +8,12 @@
 # session with --continue once the pane is idle.
 RC_WATCHDOG_PID=""
 if [[ "$CLAUDE_MODE" == "autopilot" ]]; then
-    log "Remote Control watchdog skipped ($CLAUDE_MODE mode, no Remote Control session)"
+  log "Remote Control watchdog skipped ($CLAUDE_MODE mode, no Remote Control session)"
 elif [[ "${CLAUDE_RC_WATCHDOG:-1}" != "0" ]]; then
-    asclaude /usr/local/bin/claude-rc-watchdog &
-    # shellcheck disable=SC2034  # stopped by shutdown() (§13)
-    RC_WATCHDOG_PID=$!
-    log "Remote Control watchdog started (disable with CLAUDE_RC_WATCHDOG=0)"
+  asclaude /usr/local/bin/claude-rc-watchdog &
+  # shellcheck disable=SC2034  # stopped by shutdown() (§13)
+  RC_WATCHDOG_PID=$!
+  log "Remote Control watchdog started (disable with CLAUDE_RC_WATCHDOG=0)"
 else
-    log "Remote Control watchdog disabled (CLAUDE_RC_WATCHDOG=0)"
+  log "Remote Control watchdog disabled (CLAUDE_RC_WATCHDOG=0)"
 fi

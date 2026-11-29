@@ -18,35 +18,35 @@ ensure_image
 
 vols="$(docker volume ls --format '{{.Name}}' | grep -E '^claude-auth(-|$)' || true)"
 if [[ -z "$vols" ]]; then
-    echo "No account volumes found. Create one with: claude-account-login <name>"
-    exit 0
+  echo "No account volumes found. Create one with: claude-account-login <name>"
+  exit 0
 fi
 
 # What a running container says about the account it is on: "in sync", "moving (N to go)",
 # or "another account" when it has not taken this volume's account (yet).
 container_state() {  # container_state <container> <volume's accountUuid>
-    local c="$1" want="$2" have health
-    have="$(docker exec -u "${CLAUDE_USER:-claude}" "$c" cat /home/claude/.claude/.credentials-account 2>/dev/null || true)"
-    health="$(docker exec -u "${CLAUDE_USER:-claude}" "$c" claude-sessions health 2>/dev/null || true)"
-    if [[ "$health" =~ moving\ to\ a\ new\ account\ \(([0-9]+) ]]; then
-        echo "moving, ${BASH_REMATCH[1]} to go"
-    elif [[ -z "$have" || -z "$want" ]]; then
-        echo "unknown"
-    elif [[ "$have" == "$want" ]]; then
-        echo "in sync"
-    else
-        echo "another account"
-    fi
+  local c="$1" want="$2" have health
+  have="$(docker exec -u "${CLAUDE_USER:-claude}" "$c" cat /home/claude/.claude/.credentials-account 2>/dev/null || true)"
+  health="$(docker exec -u "${CLAUDE_USER:-claude}" "$c" claude-sessions health 2>/dev/null || true)"
+  if [[ "$health" =~ moving\ to\ a\ new\ account\ \(([0-9]+) ]]; then
+    echo "moving, ${BASH_REMATCH[1]} to go"
+  elif [[ -z "$have" || -z "$want" ]]; then
+    echo "unknown"
+  elif [[ "$have" == "$want" ]]; then
+    echo "in sync"
+  else
+    echo "another account"
+  fi
 }
 
 printf '%-20s %-6s %-30s %s\n' "ACCOUNT" "TOKEN" "EMAIL" "USED BY (running)"
 while IFS= read -r vol; do
-    [[ -n "$vol" ]] || continue
-    name="${vol#claude-auth}"
-    name="${name#-}"
-    [[ -z "$name" ]] && name="(default)"
+  [[ -n "$vol" ]] || continue
+  name="${vol#claude-auth}"
+  name="${name#-}"
+  [[ -z "$name" ]] && name="(default)"
 
-    status="$(docker run --rm -v "$vol:/auth:ro" --entrypoint bash "$CLAUDE_IMAGE" -c '
+  status="$(docker run --rm -v "$vol:/auth:ro" --entrypoint bash "$CLAUDE_IMAGE" -c '
         if [[ -s /auth/.credentials.json ]] && grep -q "\"accessToken\"[[:space:]]*:[[:space:]]*\"[^\"]" /auth/.credentials.json; then
             tok="yes"
         else
@@ -57,11 +57,11 @@ while IFS= read -r vol; do
         echo "${tok}|${email}|${uuid}"
     ' 2>/dev/null || echo "error|?|")"
 
-    IFS='|' read -r tok email uuid <<<"$status"
-    users=""
-    while IFS= read -r c; do
-        [[ -n "$c" ]] || continue
-        users+="${users:+, }${c} ($(container_state "$c" "$uuid"))"
-    done < <(docker ps --filter "volume=$vol" --filter 'label=claude.managed=1' --format '{{.Names}}' 2>/dev/null || true)
-    printf '%-20s %-6s %-30s %s\n' "$name" "$tok" "$email" "${users:--}"
+  IFS='|' read -r tok email uuid <<<"$status"
+  users=""
+  while IFS= read -r c; do
+    [[ -n "$c" ]] || continue
+    users+="${users:+, }${c} ($(container_state "$c" "$uuid"))"
+  done < <(docker ps --filter "volume=$vol" --filter 'label=claude.managed=1' --format '{{.Names}}' 2>/dev/null || true)
+  printf '%-20s %-6s %-30s %s\n' "$name" "$tok" "$email" "${users:--}"
 done <<< "$vols"

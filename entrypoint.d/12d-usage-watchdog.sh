@@ -6,12 +6,12 @@
 # mode (autopilot has its own reset-time backoff, bin/claude-autopilot).
 USAGE_WATCHDOG_PID=""
 if [[ "$CLAUDE_MODE" == "autopilot" || -z "${CLAUDE_ACCOUNTS:-}" ]]; then
-    : # nothing to watch
+  : # nothing to watch
 elif [[ "${CLAUDE_USAGE_WATCHDOG:-1}" != "0" ]]; then
-    asclaude /usr/local/bin/claude-usage-watchdog &
-    # shellcheck disable=SC2034  # stopped by shutdown() (§13)
-    USAGE_WATCHDOG_PID=$!
-    log "Usage-limit watchdog started (accounts: $CLAUDE_ACCOUNTS; disable with CLAUDE_USAGE_WATCHDOG=0)"
+  asclaude /usr/local/bin/claude-usage-watchdog &
+  # shellcheck disable=SC2034  # stopped by shutdown() (§13)
+  USAGE_WATCHDOG_PID=$!
+  log "Usage-limit watchdog started (accounts: $CLAUDE_ACCOUNTS; disable with CLAUDE_USAGE_WATCHDOG=0)"
 else
-    log "Usage-limit watchdog disabled (CLAUDE_USAGE_WATCHDOG=0)"
+  log "Usage-limit watchdog disabled (CLAUDE_USAGE_WATCHDOG=0)"
 fi

@@ -51,8 +51,8 @@ sleep 0.5
 
 st="$("$BS" status)"
 grep -Eq '^  slot [01]  pid [0-9]+  since .*alpha$' <<<"$st" && grep -q 'beta$' <<<"$st" \
-    && grep -Eq "^  pid $pc  since .*gamma$" <<<"$st" \
-    && ok "status lists the holders and the waiter" || bad "status: $st"
+  && grep -Eq "^  pid $pc  since .*gamma$" <<<"$st" \
+  && ok "status lists the holders and the waiter" || bad "status: $st"
 
 # a fourth arrives later; it must not jump the queue
 "$BS" --name delta -- bash -c "$(gate d)" 2>/dev/null & PIDS+=($!); pd=$!
@@ -62,7 +62,7 @@ until_ 5 test -e "$TMPD/c.started" && ok "the third runs once a holder ends" || 
 sleep 0.4
 [[ ! -e "$TMPD/d.started" ]] && ok "the later waiter stays behind (arrival order)" || bad "the fourth jumped the queue"
 grep -Eq '^build slot: waited [0-9]+s behind (alpha, beta|beta, alpha)$' "$TMPD/c.err" \
-    && ok "the waiter prints one line naming what it waited behind" || bad "wait line: $(cat "$TMPD/c.err")"
+  && ok "the waiter prints one line naming what it waited behind" || bad "wait line: $(cat "$TMPD/c.err")"
 
 # --- a SIGKILLed holder frees its slot -------------------------------------------------------
 kill -KILL "$pb"; wait "$pb" 2>/dev/null
@@ -89,7 +89,7 @@ until_ 5 test -s "$TMPD/e.pid"; epid="$(cat "$TMPD/e.pid")"
 kill -TERM "$pe"; wait "$pe"; rc=$?
 until_ 5 bash -c "! kill -0 $epid 2>/dev/null" && ok "TERM to the wrapper ends its command (rc=$rc)" || bad "the command outlived the wrapper"
 [[ ! -e "$CLAUDE_BUILD_SLOT_DIR/slot.0.info" && ! -e "$CLAUDE_BUILD_SLOT_DIR/slot.1.info" ]] \
-    && ok "an ended holder leaves no label behind" || bad "stale info: $(ls "$CLAUDE_BUILD_SLOT_DIR")"
+  && ok "an ended holder leaves no label behind" || bad "stale info: $(ls "$CLAUDE_BUILD_SLOT_DIR")"
 
 # --- a daemon the build leaves behind does not keep the slot ---------------------------------
 CLAUDE_BUILD_SLOTS=1 "$BS" -- bash -c "sleep 30 >/dev/null 2>&1 </dev/null & echo \$! >$TMPD/daemon.pid"
@@ -122,16 +122,16 @@ d="$(env -u CLAUDE_BUILD_SLOT_DIR CLAUDE_STATE_DIR="$TMPD/state" "$BS" status | 
 # --- the slots file ---------------------------------------------------------------------------
 SF="$CLAUDE_BUILD_SLOT_DIR/slots"
 [[ ! -e "$SF" && "$("$BS" status | head -1)" == "build slots: 2 in $CLAUDE_BUILD_SLOT_DIR (from CLAUDE_BUILD_SLOTS)" ]] \
-    && [[ "$(env -u CLAUDE_BUILD_SLOTS "$BS" status | head -1)" == *" (default)" ]] \
-    && ok "test_no_file_keeps_env_behaviour: the cases above ran with no file; status names the source" \
-    || bad "test_no_file_keeps_env_behaviour: $("$BS" status | head -1)"
+  && [[ "$(env -u CLAUDE_BUILD_SLOTS "$BS" status | head -1)" == *" (default)" ]] \
+  && ok "test_no_file_keeps_env_behaviour: the cases above ran with no file; status names the source" \
+  || bad "test_no_file_keeps_env_behaviour: $("$BS" status | head -1)"
 
 printf '3\n' >"$SF"
 for x in s1 s2 s3; do CLAUDE_BUILD_SLOTS=1 "$BS" --name "$x" -- bash -c "$(gate "$x")" & PIDS+=($!); done
 if until_ 5 test -e "$TMPD/s1.started" -a -e "$TMPD/s2.started" -a -e "$TMPD/s3.started" \
-    && [[ -e "$CLAUDE_BUILD_SLOT_DIR/slot.0.info" && -e "$CLAUDE_BUILD_SLOT_DIR/slot.1.info" && -e "$CLAUDE_BUILD_SLOT_DIR/slot.2.info" ]] \
-    && [[ "$(CLAUDE_BUILD_SLOTS=1 "$BS" status | head -1)" == "build slots: 3 in $CLAUDE_BUILD_SLOT_DIR (from $SF)" ]]; then
-    ok "test_slots_file_beats_env: three hold slots 0 to 2 at once with CLAUDE_BUILD_SLOTS=1"
+  && [[ -e "$CLAUDE_BUILD_SLOT_DIR/slot.0.info" && -e "$CLAUDE_BUILD_SLOT_DIR/slot.1.info" && -e "$CLAUDE_BUILD_SLOT_DIR/slot.2.info" ]] \
+  && [[ "$(CLAUDE_BUILD_SLOTS=1 "$BS" status | head -1)" == "build slots: 3 in $CLAUDE_BUILD_SLOT_DIR (from $SF)" ]]; then
+  ok "test_slots_file_beats_env: three hold slots 0 to 2 at once with CLAUDE_BUILD_SLOTS=1"
 else bad "test_slots_file_beats_env: $("$BS" status)"; fi
 
 # test_status_lists_holder_beyond_count: s1..s3 hold slots 0..2; free slot 1, keep 2
@@ -143,8 +143,8 @@ st="$("$BS" status)"
 "$BS" -- touch "$TMPD/beyond.ran" 2>/dev/null & PIDS+=($!); pn=$!
 until_ 5 test -e "$CLAUDE_BUILD_SLOT_DIR/wait.$pn"; sleep 0.4
 if grep -Eq '^  slot 2  pid [0-9]+  since .*  \(beyond the count\)$' <<<"$st" && ! grep -q '^  slot 1 ' <<<"$st" \
-    && [[ ! -e "$TMPD/beyond.ran" && -e "$CLAUDE_BUILD_SLOT_DIR/wait.$pn" ]]; then
-    ok "test_status_lists_holder_beyond_count: slot 2 is beyond the count and a new call waits"
+  && [[ ! -e "$TMPD/beyond.ran" && -e "$CLAUDE_BUILD_SLOT_DIR/wait.$pn" ]]; then
+  ok "test_status_lists_holder_beyond_count: slot 2 is beyond the count and a new call waits"
 else bad "test_status_lists_holder_beyond_count: $st"; fi
 touch "$TMPD/s1.go" "$TMPD/s2.go" "$TMPD/s3.go"; wait "$pn"
 for x in s1 s2 s3; do until_ 5 grep -qx "$x" "$TMPD/order"; done
@@ -157,7 +157,7 @@ CLAUDE_BUILD_SLOT_POLL=0.5 "$BS" -- bash -c "echo \$CLAUDE_BUILD_SLOT_HELD >$TMP
 until_ 5 test -e "$CLAUDE_BUILD_SLOT_DIR/wait.$pr2"; sleep 0.3
 echo 2 >"$SF"
 if until_ 1 test -s "$TMPD/r2.slot" && [[ "$(cat "$TMPD/r2.slot")" == 1 ]] && kill -0 "$pr1" 2>/dev/null; then
-    ok "test_waiter_sees_raised_count: the waiter takes slot 1 within 2 polls"
+  ok "test_waiter_sees_raised_count: the waiter takes slot 1 within 2 polls"
 else bad "test_waiter_sees_raised_count: $(cat "$TMPD/r2.slot" 2>/dev/null)"; fi
 wait "$pr2"
 
@@ -167,8 +167,8 @@ echo 1 >"$SF"
 until_ 5 test -e "$CLAUDE_BUILD_SLOT_DIR/wait.$pz"; sleep 0.3
 echo 0 >"$SF"
 if until_ 2 test -s "$TMPD/z.held" && [[ "$(cat "$TMPD/z.held")" == unset && ! -e "$CLAUDE_BUILD_SLOT_DIR/wait.$pz" ]] \
-    && kill -0 "$pr1" 2>/dev/null; then
-    ok "test_waiter_runs_when_file_says_zero: it runs at once, no wait file, no CLAUDE_BUILD_SLOT_HELD"
+  && kill -0 "$pr1" 2>/dev/null; then
+  ok "test_waiter_runs_when_file_says_zero: it runs at once, no wait file, no CLAUDE_BUILD_SLOT_HELD"
 else bad "test_waiter_runs_when_file_says_zero: $(cat "$TMPD/z.held" 2>/dev/null) $(ls "$CLAUDE_BUILD_SLOT_DIR")"; fi
 wait "$pz"; touch "$TMPD/r1.go"; wait "$pr1"
 
@@ -176,24 +176,24 @@ wait "$pz"; touch "$TMPD/r1.go"; wait "$pr1"
 printf 'abc' >"$SF"
 out="$(CLAUDE_BUILD_SLOTS=1 "$BS" -- bash -c 'echo "held=$CLAUDE_BUILD_SLOT_HELD"' 2>"$TMPD/bad.err")"; rc=$?
 if [[ $rc -eq 0 && "$out" == held=0 && "$(cat "$TMPD/bad.err")" == "claude-build-slot: ignoring $SF ('abc'): not a whole number" ]]; then
-    ok "test_bad_slots_file_falls_back: runs in slot 0 and names the bad file once"
+  ok "test_bad_slots_file_falls_back: runs in slot 0 and names the bad file once"
 else bad "test_bad_slots_file_falls_back: rc=$rc out=$out err=$(cat "$TMPD/bad.err")"; fi
 for c in '' '-1' '3 4'; do
-    printf '%s' "$c" >"$SF"
-    out="$(CLAUDE_BUILD_SLOTS=1 "$BS" -- echo ran 2>/dev/null)" && [[ "$out" == ran ]] || bad "test_bad_slots_file_falls_back: '$c'"
+  printf '%s' "$c" >"$SF"
+  out="$(CLAUDE_BUILD_SLOTS=1 "$BS" -- echo ran 2>/dev/null)" && [[ "$out" == ran ]] || bad "test_bad_slots_file_falls_back: '$c'"
 done
 rm -f "$SF"
 
 # --- surfaces ---------------------------------------------------------------------------------
 grep -q 'COPY bin/claude-build-slot /usr/local/bin/claude-build-slot' "$REPO_ROOT/Dockerfile" \
-    && grep -q '/usr/local/bin/claude-build-slot' <(sed -n '/^RUN chmod +x/,/chown/p' "$REPO_ROOT/Dockerfile") \
-    && ok "the image ships it on PATH" || bad "Dockerfile"
+  && grep -q '/usr/local/bin/claude-build-slot' <(sed -n '/^RUN chmod +x/,/chown/p' "$REPO_ROOT/Dockerfile") \
+  && ok "the image ships it on PATH" || bad "Dockerfile"
 for v in CLAUDE_BUILD_SLOTS CLAUDE_BUILD_SLOT_DIR; do
-    grep -q "$v" "$REPO_ROOT/docs/environment-variables.md" && grep -q "$v" "$REPO_ROOT/.env.example" \
-        && ok "$v is documented" || bad "$v missing from docs or .env.example"
+  grep -q "$v" "$REPO_ROOT/docs/environment-variables.md" && grep -q "$v" "$REPO_ROOT/.env.example" \
+    && ok "$v is documented" || bad "$v missing from docs or .env.example"
 done
 grep -q 'claude-build-slot' "$REPO_ROOT/claude-config/CLAUDE.md" && grep -q 'claude-build-slot' "$REPO_ROOT/README.md" \
-    && grep -q 'claude-build-slot' "$REPO_ROOT/CARD.md" && ok "CLAUDE.md, README and CARD name it" || bad "surfaces"
+  && grep -q 'claude-build-slot' "$REPO_ROOT/CARD.md" && ok "CLAUDE.md, README and CARD name it" || bad "surfaces"
 
 echo
 echo "build-slot-unit: $PASS passed, $FAIL failed"

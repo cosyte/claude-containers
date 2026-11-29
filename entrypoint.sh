@@ -45,17 +45,17 @@ asclaude() { gosu "$CLAUDE_USER" env PATH="$CLAUDE_AGENT_PATH" CLAUDE_CONFIG_DIR
 CONTAINERS_SUBID_START=100000 CONTAINERS_SUBID_COUNT=65536
 OWN_TREE_KEEP_IDS=""
 if [[ "${CLAUDE_CONTAINERS:-0}" =~ ^(1|true|yes|on)$ ]]; then
-    OWN_TREE_KEEP_IDS="$CONTAINERS_SUBID_START $((CONTAINERS_SUBID_START + CONTAINERS_SUBID_COUNT - 1))"
+  OWN_TREE_KEEP_IDS="$CONTAINERS_SUBID_START $((CONTAINERS_SUBID_START + CONTAINERS_SUBID_COUNT - 1))"
 fi
 own_tree() {
-    local keep=() _lo _hi
-    if [[ -n "${OWN_TREE_KEEP_IDS:-}" ]]; then
-        read -r _lo _hi <<<"$OWN_TREE_KEEP_IDS"
-        keep=(! \( -uid "+$((_lo - 1))" -uid "-$((_hi + 1))" \)
-              ! \( -gid "+$((_lo - 1))" -gid "-$((_hi + 1))" \))
-    fi
-    find "$@" \( ! -uid "$CLAUDE_UID" -o ! -gid "$CLAUDE_GID" \) "${keep[@]}" \
-        \( -type d -o -links 1 \) -execdir chown -h "$CLAUDE_UID:$CLAUDE_GID" {} +
+  local keep=() _lo _hi
+  if [[ -n "${OWN_TREE_KEEP_IDS:-}" ]]; then
+    read -r _lo _hi <<<"$OWN_TREE_KEEP_IDS"
+    keep=(! \( -uid "+$((_lo - 1))" -uid "-$((_hi + 1))" \)
+        ! \( -gid "+$((_lo - 1))" -gid "-$((_hi + 1))" \))
+  fi
+  find "$@" \( ! -uid "$CLAUDE_UID" -o ! -gid "$CLAUDE_GID" \) "${keep[@]}" \
+    \( -type d -o -links 1 \) -execdir chown -h "$CLAUDE_UID:$CLAUDE_GID" {} +
 }
 
 # --- Sections ------------------------------------------------------------------
@@ -71,9 +71,9 @@ ENTRYPOINT_D=/usr/local/lib/claude/entrypoint.d
 mapfile -t _sections < <(printf '%s\n' "$ENTRYPOINT_D"/[0-9]*.sh | LC_ALL=C sort)
 [[ -f "${_sections[0]}" ]] || die "no sections in $ENTRYPOINT_D: the image is incomplete"
 for _section in "${_sections[@]}"; do
-    _name="${_section##*/}"; _name="${_name%.sh}"; _n="${_name%%-*}"
-    log "§${_n#0} ${_name#*-}"
-    # shellcheck source=/dev/null  # each file is linted on its own (Makefile LINT_SH)
-    source "$_section"
+  _name="${_section##*/}"; _name="${_name%.sh}"; _n="${_name%%-*}"
+  log "§${_n#0} ${_name#*-}"
+  # shellcheck source=/dev/null  # each file is linted on its own (Makefile LINT_SH)
+  source "$_section"
 done
 unset _sections _section _name _n

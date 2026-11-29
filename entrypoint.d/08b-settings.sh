@@ -26,13 +26,13 @@ BASE_SETTINGS="$(jq -n --arg pm "$PERM_MODE" '{
     includeCoAuthoredBy: false
 }')"
 [[ -f "$BAKE_DIR/settings.json" ]] && \
-    BASE_SETTINGS="$(jq -s '.[0] * .[1]' <(echo "$BASE_SETTINGS") "$BAKE_DIR/settings.json")"
+  BASE_SETTINGS="$(jq -s '.[0] * .[1]' <(echo "$BASE_SETTINGS") "$BAKE_DIR/settings.json")"
 EXISTING_SETTINGS='{}'
 # A symlink at settings.json is not the agent's settings: start from {}. The agent reads the
 # file (agent_cat, §0a's): a root read by that name would follow a symlink swapped in
 # after this check and merge a root-only file into the agent's settings.
 [[ -s "$CLAUDE_CONFIG_DIR/settings.json" && ! -L "$CLAUDE_CONFIG_DIR/settings.json" ]] && \
-    EXISTING_SETTINGS="$(agent_cat "$CLAUDE_CONFIG_DIR/settings.json")"
+  EXISTING_SETTINGS="$(agent_cat "$CLAUDE_CONFIG_DIR/settings.json")"
 # Self-heal 1: strip the Remote-Control-breaking telemetry kills from the final
 # settings (covers per-container volumes created by an older image). If any
 # were present, drop the cached GrowthBook flags + statsig cache so the next
@@ -91,23 +91,23 @@ SETTINGS_NEW="$(jq -s '.[0] * .[1]' <(echo "$BASE_SETTINGS") <(echo "$EXISTING_S
 printf '%s\n' "$SETTINGS_NEW" | agent_put "$SETTINGS_DST" 600
 unset SETTINGS_NEW
 if echo "$EXISTING_SETTINGS" | jq -e "($TRAILER_CLEAR) != ." >/dev/null 2>&1; then
-    log "Migrated settings.json: set a stored co-author trailer setting (includeCoAuthoredBy, attribution.commit) to off"
+  log "Migrated settings.json: set a stored co-author trailer setting (includeCoAuthoredBy, attribution.commit) to off"
 fi
 if echo "$EXISTING_SETTINGS" \
-    | jq -e --arg stale "$STALE_HOOK_CMD" \
-        '[.hooks.SessionStart // [] | .[] | .hooks // [] | .[] | select((.command // "") == $stale)] | length > 0' \
-        >/dev/null 2>&1; then
-    log "Migrated settings.json: removed the stale '$STALE_HOOK_CMD' SessionStart hook (CLAUDE.d fragment loader, since removed)"
+  | jq -e --arg stale "$STALE_HOOK_CMD" \
+    '[.hooks.SessionStart // [] | .[] | .hooks // [] | .[] | select((.command // "") == $stale)] | length > 0' \
+    >/dev/null 2>&1; then
+  log "Migrated settings.json: removed the stale '$STALE_HOOK_CMD' SessionStart hook (CLAUDE.d fragment loader, since removed)"
 fi
 if echo "$EXISTING_SETTINGS" | jq -e '.env // {} | (.DISABLE_TELEMETRY // .DO_NOT_TRACK // .CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC) != null' >/dev/null 2>&1; then
-    log "Migrated settings.json: removed telemetry kills that block Remote Control; clearing stale feature-flag cache"
-    # .claude.json is in the same agent-owned dir: the agent reads and writes it, root only
-    # computes the change.
-    if [[ -s "$CJSON" && ! -L "$CJSON" ]] \
-       && CJSON_NEW="$(agent_cat "$CJSON" | jq 'del(.cachedGrowthBookFeatures,.cachedExperimentFeatures)')" \
-       && [[ -n "$CJSON_NEW" ]]; then
-        printf '%s\n' "$CJSON_NEW" | agent_put "$CJSON" 600 || true
-    fi
-    unset CJSON_NEW
-    as_agent rm -rf "$CLAUDE_CONFIG_DIR/statsig" 2>/dev/null || true
+  log "Migrated settings.json: removed telemetry kills that block Remote Control; clearing stale feature-flag cache"
+  # .claude.json is in the same agent-owned dir: the agent reads and writes it, root only
+  # computes the change.
+  if [[ -s "$CJSON" && ! -L "$CJSON" ]] \
+     && CJSON_NEW="$(agent_cat "$CJSON" | jq 'del(.cachedGrowthBookFeatures,.cachedExperimentFeatures)')" \
+     && [[ -n "$CJSON_NEW" ]]; then
+    printf '%s\n' "$CJSON_NEW" | agent_put "$CJSON" 600 || true
+  fi
+  unset CJSON_NEW
+  as_agent rm -rf "$CLAUDE_CONFIG_DIR/statsig" 2>/dev/null || true
 fi

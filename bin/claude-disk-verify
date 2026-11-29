@@ -20,7 +20,7 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
 
 for a in "$@"; do
-    die "unknown flag '$a' (usage: claude-disk-verify, no flags; everything here is docker-free)"
+  die "unknown flag '$a' (usage: claude-disk-verify, no flags; everything here is docker-free)"
 done
 
 PASS=0 FAIL=0
@@ -35,21 +35,21 @@ info "phase 0: disk_free_mib: real df parsing + the override seam"
 
 got="$(disk_free_mib "$TMPD" 2>/dev/null || echo FAILED)"
 if [[ "$got" =~ ^[0-9]+$ ]]; then
-    okp "disk_free_mib parses a real 'df -P -B1M' on this host (got ${got} MiB free on $TMPD)"
+  okp "disk_free_mib parses a real 'df -P -B1M' on this host (got ${got} MiB free on $TMPD)"
 else
-    badp "disk_free_mib must parse a real df on an existing path (got: $got)"
+  badp "disk_free_mib must parse a real df on an existing path (got: $got)"
 fi
 
 if got2="$(CLAUDE_DISK_FREE_MIB_OVERRIDE=12345 disk_free_mib "$TMPD" 2>/dev/null)" && [[ "$got2" == 12345 ]]; then
-    okp "CLAUDE_DISK_FREE_MIB_OVERRIDE forces the returned value"
+  okp "CLAUDE_DISK_FREE_MIB_OVERRIDE forces the returned value"
 else
-    badp "the override seam must force disk_free_mib's return (got: ${got2:-nothing})"
+  badp "the override seam must force disk_free_mib's return (got: ${got2:-nothing})"
 fi
 
 if disk_free_mib "/no/such/path/disk-verify" >/dev/null 2>&1; then
-    badp "disk_free_mib must fail (not silently succeed) on a nonexistent path"
+  badp "disk_free_mib must fail (not silently succeed) on a nonexistent path"
 else
-    okp "disk_free_mib fails closed on a nonexistent path"
+  okp "disk_free_mib fails closed on a nonexistent path"
 fi
 
 # --- phase 1: disk_gc_plan is exactly the two safe prunes -------------------------------
@@ -57,14 +57,14 @@ info "phase 1: disk_gc_plan: exactly system+builder prune -f, never -a/--volumes
 
 plan="$(bash -c 'source "'"$CLAUDE_DOCKER_ROOT"'/bin/claude-disk-gc" 2>/dev/null; disk_gc_plan')"
 if grep -q "system prune -f" <<<"$plan" && grep -q "builder prune -f" <<<"$plan"; then
-    okp "the gc plan runs both system prune -f and builder prune -f"
+  okp "the gc plan runs both system prune -f and builder prune -f"
 else
-    badp "the gc plan is missing a required prune (got: $plan)"
+  badp "the gc plan is missing a required prune (got: $plan)"
 fi
 if grep -qE -- '-a\b|--all\b|--volumes' <<<"$plan"; then
-    badp "the gc plan must NEVER include -a/--all/--volumes (would touch live data)"
+  badp "the gc plan must NEVER include -a/--all/--volumes (would touch live data)"
 else
-    okp "the gc plan never includes -a/--all/--volumes"
+  okp "the gc plan never includes -a/--all/--volumes"
 fi
 
 # --- phase 1b: the shared-cache trim is safe, re-fetchable-only, idle-gated -------
@@ -72,23 +72,23 @@ info "phase 1b: cache_gc_plan: re-fetchable caches only; the idle guard gates on
 
 cplan="$(bash -c 'source "'"$CLAUDE_DOCKER_ROOT"'/bin/claude-disk-gc" 2>/dev/null; cache_gc_plan')"
 if grep -q '/cache/mise/downloads' <<<"$cplan" && grep -q '/cache/npm/_cacache' <<<"$cplan"; then
-    okp "the cache trim plan reclaims the re-fetchable download/registry caches"
+  okp "the cache trim plan reclaims the re-fetchable download/registry caches"
 else
-    badp "the cache trim plan is missing an expected re-fetchable cache (got: $cplan)"
+  badp "the cache trim plan is missing an expected re-fetchable cache (got: $cplan)"
 fi
 # CRITICAL: the trim must NEVER remove an installed toolchain, a shims dir, a bin dir, or
 # the whole /cache, that would un-provision tools or wipe the shared store.
 if grep -qE '(^/cache$|/installs(/|$)|/shims(/|$)|/cargo/bin|/go/bin)' <<<"$cplan"; then
-    badp "the cache trim plan includes an installs/shims/bin/bare-/cache path (would un-provision tools)"
+  badp "the cache trim plan includes an installs/shims/bin/bare-/cache path (would un-provision tools)"
 else
-    okp "the cache trim plan never touches installs/, shims/, cargo|go/bin, or bare /cache"
+  okp "the cache trim plan never touches installs/, shims/, cargo|go/bin, or bare /cache"
 fi
 # The idle guard must gate on the CACHE VOLUME (covers every cache-mounting container),
 # not a narrower label some containers might lack.
 if grep -Eq 'ps -q --filter volume=' "$CLAUDE_DOCKER_ROOT/bin/claude-disk-gc"; then
-    okp "the cache trim defers on any container using the cache volume"
+  okp "the cache trim defers on any container using the cache volume"
 else
-    badp "the cache trim idle guard does not gate on --filter volume=<vol>: a launch/compose mid-install could be trimmed"
+  badp "the cache trim idle guard does not gate on --filter volume=<vol>: a launch/compose mid-install could be trimmed"
 fi
 
 # --- summary ------------------------------------------------------------------------------

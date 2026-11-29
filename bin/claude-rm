@@ -9,12 +9,12 @@ need_docker
 
 YES=0 PURGE=0 PROJECT=""
 while [[ $# -gt 0 ]]; do
-    case "$1" in
-        --yes|-y) YES=1; shift ;;
-        --purge)  PURGE=1; shift ;;
-        -*)       die "unknown option: $1" ;;
-        *)        PROJECT="$1"; shift ;;
-    esac
+  case "$1" in
+    --yes|-y) YES=1; shift ;;
+    --purge)  PURGE=1; shift ;;
+    -*)       die "unknown option: $1" ;;
+    *)        PROJECT="$1"; shift ;;
+  esac
 done
 [[ -n "$PROJECT" ]] || die "usage: claude-rm <name> [--yes] [--purge]"
 
@@ -40,12 +40,12 @@ docker volume inspect "$CONTAINERS_VOL" >/dev/null 2>&1 && PURGE_VOLS+=("$CONTAI
 
 echo "About to remove container: $CN"
 if [[ "$PURGE" == "1" ]]; then
-    echo "  --purge: also DELETING volumes: ${PURGE_VOLS[*]}"
-    echo "  (workspace contents, conversation history and private state will be lost)"
+  echo "  --purge: also DELETING volumes: ${PURGE_VOLS[*]}"
+  echo "  (workspace contents, conversation history and private state will be lost)"
 fi
 if [[ "$YES" != "1" ]]; then
-    read -rp "Proceed? [y/N] " ans
-    [[ "$ans" =~ ^[Yy]$ ]] || { info "aborted"; exit 0; }
+  read -rp "Proceed? [y/N] " ans
+  [[ "$ans" =~ ^[Yy]$ ]] || { info "aborted"; exit 0; }
 fi
 
 # Stop gracefully BEFORE removing, rather than letting `docker rm -f` SIGKILL it: the
@@ -55,24 +55,24 @@ fi
 # BEFORE the purge below, leaving volumes behind. The -f rm is still the backstop for a
 # container that is already dead or wedged.
 if [[ "$(container_state "$CN")" == "running" ]]; then
-    docker stop -t "$CLAUDE_STOP_TIMEOUT" "$CN" >/dev/null 2>&1 \
-        || warn "graceful stop of $CN failed or timed out: forcing removal"
+  docker stop -t "$CLAUDE_STOP_TIMEOUT" "$CN" >/dev/null 2>&1 \
+    || warn "graceful stop of $CN failed or timed out: forcing removal"
 fi
 if ! docker rm -f "$CN" >/dev/null 2>&1; then
-    # It may have died anyway (the kill lands even when the event is late). Re-check before
-    # giving up, so a late exit event doesn't strand the volumes we promised to purge.
-    sleep 2
-    docker rm -f "$CN" >/dev/null 2>&1 \
-        || [[ "$(container_state "$CN")" == "absent" ]] \
-        || die "could not remove container $CN: remove it by hand, then re-run with --purge"
+  # It may have died anyway (the kill lands even when the event is late). Re-check before
+  # giving up, so a late exit event doesn't strand the volumes we promised to purge.
+  sleep 2
+  docker rm -f "$CN" >/dev/null 2>&1 \
+    || [[ "$(container_state "$CN")" == "absent" ]] \
+    || die "could not remove container $CN: remove it by hand, then re-run with --purge"
 fi
 ok "Removed container $CN"
 
 if [[ "$PURGE" == "1" ]]; then
-    for v in "${PURGE_VOLS[@]}"; do
-        if docker volume inspect "$v" >/dev/null 2>&1; then
-            docker volume rm "$v" >/dev/null && ok "Removed volume $v"
-        fi
-    done
-    info "Shared volumes '$AUTH_VOLUME' and '$SSHKEYS_VOLUME' were left intact."
+  for v in "${PURGE_VOLS[@]}"; do
+    if docker volume inspect "$v" >/dev/null 2>&1; then
+      docker volume rm "$v" >/dev/null && ok "Removed volume $v"
+    fi
+  done
+  info "Shared volumes '$AUTH_VOLUME' and '$SSHKEYS_VOLUME' were left intact."
 fi

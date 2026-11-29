@@ -51,19 +51,19 @@ MAX_REPOS_DEFAULT=100
 MAX_REPOS="${CLAUDE_GH_CHECK_MAX_REPOS:-$MAX_REPOS_DEFAULT}"
 cap_note=""
 if [[ ! "$MAX_REPOS" =~ ^[1-9][0-9]{0,5}$ ]]; then
-    cap_note="github: CLAUDE_GH_CHECK_MAX_REPOS='$MAX_REPOS' is not a positive integer: the default, $MAX_REPOS_DEFAULT, applies"
-    MAX_REPOS=$MAX_REPOS_DEFAULT
+  cap_note="github: CLAUDE_GH_CHECK_MAX_REPOS='$MAX_REPOS' is not a positive integer: the default, $MAX_REPOS_DEFAULT, applies"
+  MAX_REPOS=$MAX_REPOS_DEFAULT
 fi
 
 [[ -n "${GH_TOKEN:-}" ]] || { echo "github: skipped (no GH_TOKEN)"; exit 0; }
 
 # owner/repo of a github.com remote URL, or nothing.
 gh_slug() {
-    local u="${1%/}"
-    [[ "$u" =~ ^(git@github\.com:|ssh://git@github\.com/|https://([^@/]+@)?github\.com/)([A-Za-z0-9-]+)/([A-Za-z0-9._-]+)$ ]] || return 1
-    local o="${BASH_REMATCH[3]}" r="${BASH_REMATCH[4]%.git}"
-    [[ -n "$r" && "$r" != . && "$r" != .. ]] || return 1
-    echo "$o/$r"
+  local u="${1%/}"
+  [[ "$u" =~ ^(git@github\.com:|ssh://git@github\.com/|https://([^@/]+@)?github\.com/)([A-Za-z0-9-]+)/([A-Za-z0-9._-]+)$ ]] || return 1
+  local o="${BASH_REMATCH[3]}" r="${BASH_REMATCH[4]%.git}"
+  [[ -n "$r" && "$r" != . && "$r" != .. ]] || return 1
+  echo "$o/$r"
 }
 
 # One request: the response's headers and body (never the request's: that is what -i puts in
@@ -71,44 +71,44 @@ gh_slug() {
 # token goes in through a header file descriptor, never argv (where `ps` would show it). No
 # -d/--data: every call has an empty body.
 request() {  # request <METHOD> <path>
-    curl -s -i -w '\n%{http_code}' --max-time 5 -X "$1" \
-        -H @<(printf 'Authorization: Bearer %s\n' "$GH_TOKEN") \
-        -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2022-11-28' \
-        "$API$2" 2>/dev/null || true
+  curl -s -i -w '\n%{http_code}' --max-time 5 -X "$1" \
+    -H @<(printf 'Authorization: Bearer %s\n' "$GH_TOKEN") \
+    -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2022-11-28' \
+    "$API$2" 2>/dev/null || true
 }
 # The HTTP status of a response from request(), with " rl" after it when GitHub says the
 # answer is a rate limit.
 status() {  # status <response>
-    local c="${1##*$'\n'}"
-    [[ "$c" =~ ^[0-9]{3}$ ]] || c=000
-    if [[ "$c" == 403 || "$c" == 429 ]] && rate_limited "$1"; then echo "$c rl"; else echo "$c"; fi
+  local c="${1##*$'\n'}"
+  [[ "$c" =~ ^[0-9]{3}$ ]] || c=000
+  if [[ "$c" == 403 || "$c" == 429 ]] && rate_limited "$1"; then echo "$c rl"; else echo "$c"; fi
 }
 code() { status "$(request "$1" "$2")"; }  # code <METHOD> <path>
 rate_limited() {  # rate_limited <response>: GitHub's primary or secondary rate-limit markers
-    grep -qiE '^x-ratelimit-remaining:[[:space:]]*0[[:space:]]*$|^retry-after:|rate limit' <<<"${1//$'\r'/}"
+  grep -qiE '^x-ratelimit-remaining:[[:space:]]*0[[:space:]]*$|^retry-after:|rate limit' <<<"${1//$'\r'/}"
 }
 
 # ok | NO | ?rate-limited | ?<code>: ok for one of the "held" codes given, NO for 403/404,
 # else the code (a rate limit or a 5xx says nothing about the permission).
 verdict() {  # verdict <code> <held code>...
-    local c="$1"; shift
-    [[ "$c" == *" rl" ]] && { echo "?rate-limited"; return; }
-    [[ " $* " == *" $c "* ]] && { echo ok; return; }
-    [[ "$c" == 403 || "$c" == 404 ]] && { echo NO; return; }
-    echo "?$c"
+  local c="$1"; shift
+  [[ "$c" == *" rl" ]] && { echo "?rate-limited"; return; }
+  [[ " $* " == *" $c "* ]] && { echo ok; return; }
+  [[ "$c" == 403 || "$c" == 404 ]] && { echo NO; return; }
+  echo "?$c"
 }
 
 # The X-OAuth-Scopes value of a response, each scope trimmed and joined with ", ", or "-" when
 # the header is absent. An empty header (a classic token with no scopes) is an empty line.
 scopes_of() {  # scopes_of <response>
-    local h s list=() out=()
-    h="$(grep -im1 '^x-oauth-scopes:' <<<"${1//$'\r'/}")" || { echo -; return; }
-    IFS=',' read -ra list <<<"${h#*:}"
-    for s in "${list[@]}"; do
-        s="${s//[[:space:]]/}"
-        [[ -z "$s" ]] || out+=("$s")
-    done
-    s="$(printf '%s, ' "${out[@]}")"; echo "${s%, }"
+  local h s list=() out=()
+  h="$(grep -im1 '^x-oauth-scopes:' <<<"${1//$'\r'/}")" || { echo -; return; }
+  IFS=',' read -ra list <<<"${h#*:}"
+  for s in "${list[@]}"; do
+    s="${s//[[:space:]]/}"
+    [[ -z "$s" ]] || out+=("$s")
+  done
+  s="$(printf '%s, ' "${out[@]}")"; echo "${s%, }"
 }
 
 # The token's scopes first, whatever repos there are: they are the token's, not a repo's.
@@ -119,59 +119,59 @@ tok_c="$(status "$resp")"
 scopes="$(scopes_of "$resp")"
 if [[ "$tok_c" == 000 ]]; then echo "github: skipped (offline or timeout)"; exit 0; fi
 if [[ "$scopes" != - ]]; then
-    held=()
-    for f in "${FORBIDDEN_SCOPES[@]}"; do
-        [[ ", $scopes, " == *", $f, "* ]] && held+=("$f")
-    done
-    if (( ${#held[@]} )); then
-        held_list="${held[*]}"
-        echo "github token: scopes FAIL (holds ${held_list// /, }; narrow the token: docs/github-token.md)"
-        rc=1
-    else
-        echo "github token: scopes ok (${scopes:-none})"
-    fi
+  held=()
+  for f in "${FORBIDDEN_SCOPES[@]}"; do
+    [[ ", $scopes, " == *", $f, "* ]] && held+=("$f")
+  done
+  if (( ${#held[@]} )); then
+    held_list="${held[*]}"
+    echo "github token: scopes FAIL (holds ${held_list// /, }; narrow the token: docs/github-token.md)"
+    rc=1
+  else
+    echo "github token: scopes ok (${scopes:-none})"
+  fi
 elif [[ "$tok_c" == 200 ]]; then
-    echo "github token: scopes ?not-classic (no X-OAuth-Scopes header: a fine-grained or app token)"
+  echo "github token: scopes ?not-classic (no X-OAuth-Scopes header: a fine-grained or app token)"
 elif [[ "$tok_c" != *" rl" ]]; then
-    echo "github token: scopes ?$tok_c"
+  echo "github token: scopes ?$tok_c"
 fi
 if [[ "$tok_c" == *" rl" ]]; then
-    echo "github: skipped (rate limited by GitHub, HTTP ${tok_c% rl}, at the token check: not a permission answer; run claude-gh-check later)"
-    exit "$rc"
+  echo "github: skipped (rate limited by GitHub, HTTP ${tok_c% rl}, at the token check: not a permission answer; run claude-gh-check later)"
+  exit "$rc"
 fi
 
 [[ -z "$cap_note" ]] || echo "$cap_note"
 repos=()
 for d in "$ROOT" "$ROOT"/*/; do
-    d="${d%/}"
-    [[ -e "$d/.git" ]] || continue
-    url="$(git -C "$d" remote get-url origin 2>/dev/null)" || continue
-    slug="$(gh_slug "$url")" || continue
-    [[ " ${repos[*]} " == *" $slug "* ]] || repos+=("$slug")
+  d="${d%/}"
+  [[ -e "$d/.git" ]] || continue
+  url="$(git -C "$d" remote get-url origin 2>/dev/null)" || continue
+  slug="$(gh_slug "$url")" || continue
+  [[ " ${repos[*]} " == *" $slug "* ]] || repos+=("$slug")
 done
 (( ${#repos[@]} )) || { echo "github: skipped (no github.com repo under $ROOT)"; exit "$rc"; }
 if (( ${#repos[@]} > MAX_REPOS )); then
-    echo "github: not probed: $(( ${#repos[@]} - MAX_REPOS )) more github.com repos under $ROOT, past CLAUDE_GH_CHECK_MAX_REPOS=$MAX_REPOS"
-    repos=("${repos[@]:0:MAX_REPOS}")
+  echo "github: not probed: $(( ${#repos[@]} - MAX_REPOS )) more github.com repos under $ROOT, past CLAUDE_GH_CHECK_MAX_REPOS=$MAX_REPOS"
+  repos=("${repos[@]:0:MAX_REPOS}")
 fi
 
 for slug in "${repos[@]}"; do
-    read_c="$(code GET "/repos/$slug")"
-    if [[ "$read_c" == 000 ]]; then echo "github: skipped (offline or timeout)"; exit "$rc"; fi
-    if [[ "$read_c" == *" rl" ]]; then
-        echo "github: skipped (rate limited by GitHub, HTTP ${read_c% rl}, at $slug: not a permission answer; run claude-gh-check later)"
-        exit "$rc"
-    fi
-    if [[ "$read_c" != 200 ]]; then
-        echo "github $slug: read NO (HTTP $read_c)"; continue
-    fi
-    put_c="$(code PUT "/repos/$slug/contents/.claude-gh-check")"
-    pr_c="$(code POST "/repos/$slug/pulls")"
-    chk_c="$(code GET "/repos/$slug/commits/HEAD/check-runs?per_page=1")"
-    if [[ "$put_c" == 000 || "$pr_c" == 000 || "$chk_c" == 000 ]]; then
-        echo "github: skipped (offline or timeout)"; exit "$rc"
-    fi
-    echo "github $slug: read ok, contents-write $(verdict "$put_c" 400 409 422)," \
-        "pr $(verdict "$pr_c" 400 422), checks $(verdict "$chk_c" 200)"
+  read_c="$(code GET "/repos/$slug")"
+  if [[ "$read_c" == 000 ]]; then echo "github: skipped (offline or timeout)"; exit "$rc"; fi
+  if [[ "$read_c" == *" rl" ]]; then
+    echo "github: skipped (rate limited by GitHub, HTTP ${read_c% rl}, at $slug: not a permission answer; run claude-gh-check later)"
+    exit "$rc"
+  fi
+  if [[ "$read_c" != 200 ]]; then
+    echo "github $slug: read NO (HTTP $read_c)"; continue
+  fi
+  put_c="$(code PUT "/repos/$slug/contents/.claude-gh-check")"
+  pr_c="$(code POST "/repos/$slug/pulls")"
+  chk_c="$(code GET "/repos/$slug/commits/HEAD/check-runs?per_page=1")"
+  if [[ "$put_c" == 000 || "$pr_c" == 000 || "$chk_c" == 000 ]]; then
+    echo "github: skipped (offline or timeout)"; exit "$rc"
+  fi
+  echo "github $slug: read ok, contents-write $(verdict "$put_c" 400 409 422)," \
+    "pr $(verdict "$pr_c" 400 422), checks $(verdict "$chk_c" 200)"
 done
 exit "$rc"

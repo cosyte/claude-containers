@@ -34,10 +34,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: install the linters at the mise.toml pins (shellcheck, hadolint)
         uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
-      # The Node the dash gate from @cosyte/script-utils needs (engines >=22.14), run through npx.
+      # The pnpm `packageManager` pins and the Node the dash gate needs (engines >=22.14), then
+      # the dash gate itself, the one devDependency.
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "22"
+          cache: pnpm
+      - name: install the dash gate (pnpm-lock.yaml)
+        run: pnpm install --frozen-lockfile
       # One step, the same target a session runs before it pushes: make lint, then the em-dash
       # scan of every tracked file, then test/run-all.sh, which finds every suite by glob and
       # runs them in parallel, so there is no list here to drift. Its summary names each suite.
@@ -45,7 +50,7 @@ jobs:
         run: make gate-full
 
   # No job-level `if:` and no `needs:`: the job runs on every event and always reports, so the
-  # required `smoke` check is never skipped. Every step after the decision carries
+  # `smoke` check is never skipped (a skipped job would report success without building). Every step after the decision carries
   # `if: steps.changes.outputs.image == 'true'`.
   smoke:
     runs-on: ubuntu-latest
@@ -98,7 +103,7 @@ jobs:
           cache-to: type=gha,mode=max
       # Ubuntu 23.10 and later let only AppArmor-profiled programs create user namespaces, and
       # a --containers session runs apparmor=unconfined: lift it on the runner (a host setting,
-      # docs/containers-in-sessions.md), so smoke's section 19 runs, required, not skipped.
+      # docs/containers-in-sessions.md), so smoke's section 19 runs and is not skipped.
       - name: host allows unprivileged user namespaces (--containers)
         if: steps.changes.outputs.image == 'true'
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
