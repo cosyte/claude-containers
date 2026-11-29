@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2088  # "~/" in a message is text, not a path
 # cache-unit.sh: pure-static + function-level tests for the shared tool cache.
-# NO docker, NO network, NO image build: safe for CI / scripts/verify.sh.
+# NO docker, NO network, NO image build: safe for CI and for a local run (`npm test`).
 #
 # The shared cache points mise's install store + the cargo/go/npm/uv/pip caches at ONE shared /cache
 # volume, so a toolchain/CLI provisioned by one container is a cache hit for the next and

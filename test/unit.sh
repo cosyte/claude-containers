@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Unit tests that need NO docker: safe for CI and for `scripts/verify.sh`.
+# Unit tests that need NO docker: safe for CI and for a local run (`npm test`).
 #
 # Covers the pure-logic checks in bin/_common.sh, plus the prune gates:
 #   - version_ge: the generic dotted-numeric comparator (fail-closed on garbage)

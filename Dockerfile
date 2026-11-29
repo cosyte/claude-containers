@@ -32,8 +32,7 @@ FROM node:24-trixie-slim@sha256:0820eaa85e07d0490446dd01d14707e17e6108a36988cf37
 # them (checked on a TTY as the unprivileged user, with a signed-out config dir: it
 # parses and starts). That combination is the reason this ARG is pinned at all;
 # re-verify it on any future bump (test/cli-version-unit.sh asserts the pin is
-# consistent; the live --remote-control handshake is the on-host check,
-# CC-CLAUDE-CODE-UPGRADE-SMOKE).
+# consistent; the live --remote-control handshake is checked by hand on a host).
 #
 # NO MODEL CHANGE IN THE 2.1.302 BUMP: `opus` still resolves to Opus 5.5
 # (`claude-opus-5-5`, 1M context), the target since 2.1.280, which moved the fleet off
@@ -55,7 +54,7 @@ FROM node:24-trixie-slim@sha256:0820eaa85e07d0490446dd01d14707e17e6108a36988cf37
 # older than requiredMinimumVersion 2.1.295. This ARG is the version the image bakes and
 # falls back to when the registry cannot be reached at start.
 #
-# AUTO-UPDATER NOW ON BY DEFAULT (CC-CLAUDE-CODE-UPGRADE): DISABLE_AUTOUPDATER=1 was
+# AUTO-UPDATER NOW ON BY DEFAULT (since the 2.1.258 bump): DISABLE_AUTOUPDATER=1 was
 # removed from this image's ENV (below), the baked settings.json `env`
 # (entrypoint.sh §8b), AND the root-owned managed-settings.json §7a composes (added by
 # a separate, later PR #48: see that section's own "env.DISABLE_AUTOUPDATER is

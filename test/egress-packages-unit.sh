@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # egress-packages-unit.sh: pure-logic tests for the opt-in package-registry egress profile in
-# bin/claude-egress-firewall. NO docker, NO NET_ADMIN, NO live iptables: safe for CI / scripts/verify.sh.
+# bin/claude-egress-firewall. NO docker, NO NET_ADMIN, NO live iptables: safe for CI and for a local run (`npm test`).
 #
 # The firewall's host-SELECTION (the part this profile changes) is exercised via its CLAUDE_EGRESS_PRINT_HOSTS=1
 # dry-run seam, which prints the composed allowlist host set and exits BEFORE touching iptables. The

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2088  # "~" here is message text or a literal pattern, not a path
 # mise-unit.sh: pure-static tests for the baked `mise` toolchain provisioner.
-# NO docker, NO network, NO image build: safe for CI / scripts/verify.sh.
+# NO docker, NO network, NO image build: safe for CI and for a local run (`npm test`).
 #
 # The provisioner bakes mise into the image and wires it for the `claude` user. The live proof
 # ("mise use node@22 / aqua:owner/tool succeed as UID 1000 with no sudo; an untrusted

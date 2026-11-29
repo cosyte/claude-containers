@@ -2,7 +2,7 @@
 # cli-version-unit.sh: the Claude Code CLI pin is CONSISTENT and above its capability floors.
 # Pure-static: NO docker, NO network, NO build.
 #
-# Why this suite exists (CC-CLAUDE-CODE-UPGRADE, 2026-07-12):
+# Why this suite exists (added with the CLI upgrade of 2026-07-12):
 #
 #   1. THE PIN IS DECLARED IN SIX PLACES AND THEY CAN DISAGREE. `Makefile` passes
 #      `--build-arg CLAUDE_CODE_VERSION=$(CLAUDE_CODE_VERSION)`, which OVERRIDES the
@@ -36,7 +36,7 @@
 #     now FAILS THE BUILD loudly instead of baking a CLI every session refuses to start on.
 #   - test/smoke.sh: asserts the RUNNING IMAGE reports the pinned version and clears the
 #     floor.
-# The live Remote Control handshake stays on the on-host item CC-CLAUDE-CODE-UPGRADE-SMOKE.
+# The live Remote Control handshake stays a check made by hand on a host.
 # shellcheck source=test/lib/prelude.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib/prelude.sh"
 set -uo pipefail
@@ -172,7 +172,7 @@ fi
 if version_ge "$PINNED" "$OPUS48_FLOOR"; then
     ok "$PINNED >= $OPUS48_FLOOR: '--model opus' resolves to Opus 4.8"
 else
-    bad "$PINNED < $OPUS48_FLOOR: '--model opus' would SILENTLY resolve to Opus 4.7, downgrading every gate agent below the Opus 4.8 floor they need. This is exactly the defect CC-CLAUDE-CODE-UPGRADE fixed; do not re-introduce it."
+    bad "$PINNED < $OPUS48_FLOOR: '--model opus' would SILENTLY resolve to Opus 4.7, downgrading every gate agent below the Opus 4.8 floor they need. This is exactly the defect the 2026-07-12 CLI upgrade fixed; do not re-introduce it."
 fi
 
 echo
