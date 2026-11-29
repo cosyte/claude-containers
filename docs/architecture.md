@@ -1,4 +1,4 @@
-# Architecture & design decisions
+# Architecture and design decisions
 
 ## Overview
 
@@ -449,7 +449,7 @@ The cleanest non-interactive method is seeding `<config>/.claude.json` with
 `jq` merge that only fills missing keys. No `--bare`, no piping `/dev/null`,
 no `-p`: those each disable features we need.
 
-## Permission mode & Remote Control
+## Permission mode and Remote Control
 
 Launch is `claude --dangerously-skip-permissions --remote-control "<project>"`.
 On 2.1.302 these compose correctly. Belt-and-suspenders: `settings.json` also
