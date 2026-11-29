@@ -16,19 +16,19 @@ EP_LOADER="$REPO_ROOT/entrypoint.sh"
 EP_D="$REPO_ROOT/entrypoint.d"
 
 ep_section() {
-    local f n
-    for f in "$EP_D"/[0-9]*.sh; do
-        n="${f##*/}"; n="${n%%-*}"
-        [[ "${n#0}" == "$1" ]] && { printf '%s\n' "$f"; return 0; }
-    done
-    printf '%s\n' "$EP_D/no-section-$1.sh"
+  local f n
+  for f in "$EP_D"/[0-9]*.sh; do
+    n="${f##*/}"; n="${n%%-*}"
+    [[ "${n#0}" == "$1" ]] && { printf '%s\n' "$f"; return 0; }
+  done
+  printf '%s\n' "$EP_D/no-section-$1.sh"
 }
 
 ep_boot() {
-    local f
-    sed '/^for _section in /,$d' "$EP_LOADER"
-    while IFS= read -r f; do cat "$f"; done < <(printf '%s\n' "$EP_D"/[0-9]*.sh | LC_ALL=C sort)
-    sed '1,/^for _section in /d' "$EP_LOADER" | sed '1,/^done$/d'
+  local f
+  sed '/^for _section in /,$d' "$EP_LOADER"
+  while IFS= read -r f; do cat "$f"; done < <(printf '%s\n' "$EP_D"/[0-9]*.sh | LC_ALL=C sort)
+  sed '1,/^for _section in /d' "$EP_LOADER" | sed '1,/^done$/d'
 }
 
 # The loader's own naming: the C-locale sort of [0-9]*.sh, the name up to its first '-', one
@@ -36,15 +36,15 @@ ep_boot() {
 # suites that source this file use `out` and the like as strings, and shellcheck reads the
 # sourced file into each of them.
 ep_order() {
-    local f n _ep_nums=()
-    while IFS= read -r f; do
-        [[ -f "$f" ]] || continue
-        n="${f##*/}"; n="${n%.sh}"; n="${n%%-*}"
-        _ep_nums+=("${n#0}")
-    done < <(printf '%s\n' "$EP_D"/[0-9]*.sh | LC_ALL=C sort)
-    printf '%s\n' "${_ep_nums[*]}"
+  local f n _ep_nums=()
+  while IFS= read -r f; do
+    [[ -f "$f" ]] || continue
+    n="${f##*/}"; n="${n%.sh}"; n="${n%%-*}"
+    _ep_nums+=("${n#0}")
+  done < <(printf '%s\n' "$EP_D"/[0-9]*.sh | LC_ALL=C sort)
+  printf '%s\n' "${_ep_nums[*]}"
 }
 
 ep_agent_io() {
-    awk '/^(as_agent|agent_put|agent_cat|lock_master|root_put|with_master_lock)\(\) \{/ { f = 1 } f { print } f && /\}$/ && !/^ / { f = 0 }' "$(ep_section 0a)"
+  awk '/^(as_agent|agent_put|agent_cat|lock_master|root_put|with_master_lock)\(\) \{/ { f = 1 } f { print } f && /\}$/ && !/^ / { f = 0 }' "$(ep_section 0a)"
 }

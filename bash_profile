@@ -17,9 +17,9 @@
 [ -d /state ] && export CLAUDE_STATE_DIR=/state
 
 if [[ $- == *i* && -z "${TMUX:-}" && -z "${CLAUDE_NO_TMUX:-}" ]]; then
-    if tmux has-session -t claude 2>/dev/null; then
-        exec tmux attach-session -t claude
-    else
-        exec tmux new-session -s claude /usr/local/bin/claude-session
-    fi
+  if tmux has-session -t claude 2>/dev/null; then
+    exec tmux attach-session -t claude
+  else
+    exec tmux new-session -s claude /usr/local/bin/claude-session
+  fi
 fi

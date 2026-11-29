@@ -9,12 +9,12 @@
 # yields `1\r`, which must still match "1", not silently fall through to auto)
 # and lowercase, so the tri-state match is robust to how the value was set.
 _browser_baked() {
-    command -v chrome-devtools-mcp >/dev/null 2>&1 && command -v chromium >/dev/null 2>&1
+  command -v chrome-devtools-mcp >/dev/null 2>&1 && command -v chromium >/dev/null 2>&1
 }
 _cb="$(printf '%s' "${CLAUDE_BROWSER:-}" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')"
 BROWSER_MCP=off
 # shellcheck disable=SC2034  # read by §7c, §8e and §10b
 case "$_cb" in
-    0|false|no|off) ;;
-    *) if _browser_baked; then BROWSER_MCP=on; fi ;;
+  0|false|no|off) ;;
+  *) if _browser_baked; then BROWSER_MCP=on; fi ;;
 esac

@@ -20,27 +20,27 @@ set -euo pipefail
 
 # is_image_path <path>: the paths that change the image or how CI builds and smokes it
 is_image_path() {
-    case "$1" in
-        Dockerfile|sshd_config|bash_profile|entrypoint.sh|Makefile|docker-compose.yml) return 0 ;;
-        entrypoint.d/*|bin/*|claude-config/*|scripts/*|containers/*) return 0 ;;
-        .dockerignore|test/smoke.sh|.github/workflows/ci.yml) return 0 ;;
-    esac
-    return 1
+  case "$1" in
+    Dockerfile|sshd_config|bash_profile|entrypoint.sh|Makefile|docker-compose.yml) return 0 ;;
+    entrypoint.d/*|bin/*|claude-config/*|scripts/*|containers/*) return 0 ;;
+    .dockerignore|test/smoke.sh|.github/workflows/ci.yml) return 0 ;;
+  esac
+  return 1
 }
 
 event="${1:-}"
 [[ -n "$event" ]] || { echo "usage: $0 <event name>" >&2; exit 2; }
 
 if [[ "$event" != pull_request ]]; then
-    echo "smoke-needed: a $event run tests the whole tree: smoke runs" >&2
-    echo true
-    exit 0
+  echo "smoke-needed: a $event run tests the whole tree: smoke runs" >&2
+  echo true
+  exit 0
 fi
 
 if ! git rev-parse --verify -q 'HEAD^2' >/dev/null; then
-    echo "::warning::smoke-needed: HEAD is not a pull request merge commit: smoke runs" >&2
-    echo true
-    exit 0
+  echo "::warning::smoke-needed: HEAD is not a pull request merge commit: smoke runs" >&2
+  echo true
+  exit 0
 fi
 
 # Bash cannot hold a NUL in a variable, so the NUL-separated list goes through a temp file,
@@ -51,12 +51,12 @@ git diff -z --no-renames --name-only 'HEAD^1' HEAD >"$list" || { echo "smoke-nee
 
 # `|| [[ -n "$path" ]]`: a last name with no closing NUL is still checked, not dropped.
 while IFS= read -r -d '' path || [[ -n "$path" ]]; do
-    [[ -n "$path" ]] || continue
-    if is_image_path "$path"; then
-        printf 'smoke-needed: %q is an image path: smoke runs\n' "$path" >&2
-        echo true
-        exit 0
-    fi
+  [[ -n "$path" ]] || continue
+  if is_image_path "$path"; then
+    printf 'smoke-needed: %q is an image path: smoke runs\n' "$path" >&2
+    echo true
+    exit 0
+  fi
 done <"$list" || { echo "smoke-needed: reading the changed path list failed" >&2; exit 1; }
 
 echo "smoke-needed: no image path changed: smoke's build and test steps are skipped" >&2

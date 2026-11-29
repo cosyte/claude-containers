@@ -195,60 +195,60 @@ _prescan_fail() { printf 'claude-compose-gen: %s\n' "$1" >&2; exit 1; }
 SCENARIO_ARGS=()
 _scenario="" _cli_env_file="" _conf_env_file="" _want=""
 for _a in "$@"; do
-    case "$_want" in
-        scenario) _scenario="$_a"; _want=""; continue ;;
-        envfile)  _cli_env_file="$_a"; _want=""; continue ;;
-    esac
-    case "$_a" in
-        --scenario) _want="scenario" ;;
-        --env-file) _want="envfile"  ;;
-    esac
+  case "$_want" in
+    scenario) _scenario="$_a"; _want=""; continue ;;
+    envfile)  _cli_env_file="$_a"; _want=""; continue ;;
+  esac
+  case "$_a" in
+    --scenario) _want="scenario" ;;
+    --env-file) _want="envfile"  ;;
+  esac
 done
 [[ "$_want" == scenario ]] && _prescan_fail "--scenario requires a file (name or path)"
 [[ "$_want" == envfile  ]] && _prescan_fail "--env-file requires a path"
 
 if [[ -n "$_scenario" ]]; then
-    # A path (has a /, ends in .conf, or exists as given) is used verbatim; a
-    # bare name resolves under CLAUDE_SCENARIOS_DIR. No host path is baked into
-    # this shared tool, so a bare name with no CLAUDE_SCENARIOS_DIR is an error.
-    if [[ "$_scenario" == */* || "$_scenario" == *.conf || -f "$_scenario" ]]; then
-        _conf="$_scenario"
-    elif [[ -n "${CLAUDE_SCENARIOS_DIR:-}" ]]; then
-        _conf="${CLAUDE_SCENARIOS_DIR%/}/${_scenario}.conf"
-    else
-        _prescan_fail "--scenario '$_scenario' is a bare name but CLAUDE_SCENARIOS_DIR is unset: pass a path to the .conf, or export CLAUDE_SCENARIOS_DIR"
-    fi
-    [[ -f "$_conf" ]] || _prescan_fail "scenario file not found: $_conf"
-    # Expand the .conf into SCENARIO_ARGS: one "--flag [value]" per line. The
-    # value is the LITERAL rest-of-line after the first whitespace token, so a
-    # value with spaces / ; / $ / = needs no quoting. Full-line # comments and
-    # blank lines are skipped; an inline # is NEVER stripped (URLs contain it).
-    while IFS= read -r _line || [[ -n "$_line" ]]; do
-        [[ "$_line" =~ ^[[:space:]]*# ]] && continue
-        [[ -z "${_line//[[:space:]]/}" ]] && continue
-        _flag="${_line%%[[:space:]]*}"
-        _rest="${_line#"$_flag"}"
-        _rest="${_rest#"${_rest%%[![:space:]]*}"}"   # left-trim spaces AND tabs
-        SCENARIO_ARGS+=("$_flag")
-        [[ -n "$_rest" ]] && SCENARIO_ARGS+=("$_rest")
-    done < "$_conf"
-    # An --env-file inside the .conf sets the scenario env (a CLI --env-file
-    # overrides it, resolved below).
-    if ((${#SCENARIO_ARGS[@]})); then
-        _want=""
-        for _a in "${SCENARIO_ARGS[@]}"; do
-            case "$_want" in envfile) _conf_env_file="$_a"; _want=""; continue ;; esac
-            [[ "$_a" == --env-file ]] && _want="envfile"
-        done
-    fi
+  # A path (has a /, ends in .conf, or exists as given) is used verbatim; a
+  # bare name resolves under CLAUDE_SCENARIOS_DIR. No host path is baked into
+  # this shared tool, so a bare name with no CLAUDE_SCENARIOS_DIR is an error.
+  if [[ "$_scenario" == */* || "$_scenario" == *.conf || -f "$_scenario" ]]; then
+    _conf="$_scenario"
+  elif [[ -n "${CLAUDE_SCENARIOS_DIR:-}" ]]; then
+    _conf="${CLAUDE_SCENARIOS_DIR%/}/${_scenario}.conf"
+  else
+    _prescan_fail "--scenario '$_scenario' is a bare name but CLAUDE_SCENARIOS_DIR is unset: pass a path to the .conf, or export CLAUDE_SCENARIOS_DIR"
+  fi
+  [[ -f "$_conf" ]] || _prescan_fail "scenario file not found: $_conf"
+  # Expand the .conf into SCENARIO_ARGS: one "--flag [value]" per line. The
+  # value is the LITERAL rest-of-line after the first whitespace token, so a
+  # value with spaces / ; / $ / = needs no quoting. Full-line # comments and
+  # blank lines are skipped; an inline # is NEVER stripped (URLs contain it).
+  while IFS= read -r _line || [[ -n "$_line" ]]; do
+    [[ "$_line" =~ ^[[:space:]]*# ]] && continue
+    [[ -z "${_line//[[:space:]]/}" ]] && continue
+    _flag="${_line%%[[:space:]]*}"
+    _rest="${_line#"$_flag"}"
+    _rest="${_rest#"${_rest%%[![:space:]]*}"}"   # left-trim spaces AND tabs
+    SCENARIO_ARGS+=("$_flag")
+    [[ -n "$_rest" ]] && SCENARIO_ARGS+=("$_rest")
+  done < "$_conf"
+  # An --env-file inside the .conf sets the scenario env (a CLI --env-file
+  # overrides it, resolved below).
+  if ((${#SCENARIO_ARGS[@]})); then
+    _want=""
+    for _a in "${SCENARIO_ARGS[@]}"; do
+      case "$_want" in envfile) _conf_env_file="$_a"; _want=""; continue ;; esac
+      [[ "$_a" == --env-file ]] && _want="envfile"
+    done
+  fi
 fi
 
 # Effective env file: a CLI --env-file wins over the .conf's. Export it so
 # _common.sh layers it on top of the base .env.
 _env_file="${_cli_env_file:-$_conf_env_file}"
 if [[ -n "$_env_file" ]]; then
-    [[ -f "$_env_file" ]] || _prescan_fail "--env-file '$_env_file' does not exist"
-    export CLAUDE_ENV_FILE="$_env_file"
+  [[ -f "$_env_file" ]] || _prescan_fail "--env-file '$_env_file' does not exist"
+  export CLAUDE_ENV_FILE="$_env_file"
 fi
 
 source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
@@ -271,36 +271,36 @@ SCRATCH_RAW=() XNET_RAW=() KVM_RAW=()
 # pre-scan but stay in the stream; the loop treats them as no-ops.
 if ((${#SCENARIO_ARGS[@]})); then set -- "${SCENARIO_ARGS[@]}" "$@"; fi
 while [[ $# -gt 0 ]]; do
-    # The flags claude-launch takes too (--model, --env, --session, ...): bin/_common.sh. Here
-    # each is per service (REPO=VALUE), except --cache / --no-cache, which are stack-wide.
-    if take_shared_flag per-service "$@"; then shift "$FLAG_SHIFT"; continue; fi
-    case "$1" in
-        --org)             ORG="$2"; shift 2 ;;
-        --out)             OUT="$2"; shift 2 ;;
-        --port-base)       PORT_BASE="$2"; shift 2 ;;
-        --include)         INCLUDE+=("$2"); shift 2 ;;
-        --exclude)         EXCLUDE+=("$2"); shift 2 ;;
-        --active)          ACTIVE_RAW+=("$2"); shift 2 ;;
-        --pids)            PIDS_RAW+=("$2"); shift 2 ;;
-        --cpu)             CPU_RAW+=("$2"); shift 2 ;;
-        --mem)             MEM_RAW+=("$2"); shift 2 ;;
-        --group)           GROUP_RAW+=("$2"); shift 2 ;;
-        --mount)           MOUNTS_RAW+=("$2"); shift 2 ;;
-        --scratch-size)    SCRATCH_RAW+=("$2"); shift 2 ;;
-        --kvm)             KVM_RAW+=("$2"); shift 2 ;;
-        --extra-network)   XNET_RAW+=("$2"); shift 2 ;;
-        --build-context)   BUILD_CONTEXT="$2"; shift 2 ;;
-        --dormant-profile) DORMANT_PROFILE="$2"; shift 2 ;;
-        --forks)           WANT_FORKS=1; shift ;;
-        --archived)        WANT_ARCHIVED=1; shift ;;
-        --all-dormant)     ALL_DORMANT=1; shift ;;
-        --network)         NETWORK="$2"; shift 2 ;;
-        --limit)           LIMIT="$2"; shift 2 ;;
-        --scenario)        shift 2 ;;   # consumed in the pre-scan above
-        --env-file)        shift 2 ;;   # consumed in the pre-scan above
-        -*)                die "unknown option: $1 (try --help)" ;;
-        *)                 REPO_ARGS+=("$1"); shift ;;
-    esac
+  # The flags claude-launch takes too (--model, --env, --session, ...): bin/_common.sh. Here
+  # each is per service (REPO=VALUE), except --cache / --no-cache, which are stack-wide.
+  if take_shared_flag per-service "$@"; then shift "$FLAG_SHIFT"; continue; fi
+  case "$1" in
+    --org)             ORG="$2"; shift 2 ;;
+    --out)             OUT="$2"; shift 2 ;;
+    --port-base)       PORT_BASE="$2"; shift 2 ;;
+    --include)         INCLUDE+=("$2"); shift 2 ;;
+    --exclude)         EXCLUDE+=("$2"); shift 2 ;;
+    --active)          ACTIVE_RAW+=("$2"); shift 2 ;;
+    --pids)            PIDS_RAW+=("$2"); shift 2 ;;
+    --cpu)             CPU_RAW+=("$2"); shift 2 ;;
+    --mem)             MEM_RAW+=("$2"); shift 2 ;;
+    --group)           GROUP_RAW+=("$2"); shift 2 ;;
+    --mount)           MOUNTS_RAW+=("$2"); shift 2 ;;
+    --scratch-size)    SCRATCH_RAW+=("$2"); shift 2 ;;
+    --kvm)             KVM_RAW+=("$2"); shift 2 ;;
+    --extra-network)   XNET_RAW+=("$2"); shift 2 ;;
+    --build-context)   BUILD_CONTEXT="$2"; shift 2 ;;
+    --dormant-profile) DORMANT_PROFILE="$2"; shift 2 ;;
+    --forks)           WANT_FORKS=1; shift ;;
+    --archived)        WANT_ARCHIVED=1; shift ;;
+    --all-dormant)     ALL_DORMANT=1; shift ;;
+    --network)         NETWORK="$2"; shift 2 ;;
+    --limit)           LIMIT="$2"; shift 2 ;;
+    --scenario)        shift 2 ;;   # consumed in the pre-scan above
+    --env-file)        shift 2 ;;   # consumed in the pre-scan above
+    -*)                die "unknown option: $1 (try --help)" ;;
+    *)                 REPO_ARGS+=("$1"); shift ;;
+  esac
 done
 
 # Shared tool cache: normalize the requested volume to its effective name
@@ -314,7 +314,7 @@ CACHE_NAME="$(cache_name "$(flag_last "$CACHE_VOLUME" "${CACHE_RAW[@]}")")"
 [[ -n "$OUT" ]] || die "--out <file> is required, and must be OUTSIDE this repo
        (a deploy location), e.g. --out /srv/claude/docker-compose.yml"
 if [[ ${#REPO_ARGS[@]} -eq 0 && -z "$ORG" && ${#GROUP_RAW[@]} -eq 0 ]]; then
-    die "give --org <name> to enumerate via gh, or pass repo names as args"
+  die "give --org <name> to enumerate via gh, or pass repo names as args"
 fi
 
 # Active set: sanitized service names that start by default. Empty = all
@@ -326,59 +326,59 @@ declare -A ACTIVE=()
 HAVE_ACTIVE=0
 [[ "$ALL_DORMANT" == 1 ]] && HAVE_ACTIVE=1
 for tok in "${ACTIVE_RAW[@]:-}"; do
-    [[ -n "$tok" ]] || continue
-    for one in $(echo "$tok" | tr ',' ' '); do
-        ACTIVE["$(sanitize "$one")"]=1; HAVE_ACTIVE=1
-    done
+  [[ -n "$tok" ]] || continue
+  for one in $(echo "$tok" | tr ',' ' '); do
+    ACTIVE["$(sanitize "$one")"]=1; HAVE_ACTIVE=1
+  done
 done
 
 # Extra published ports per service: svc -> newline-separated "HOST:CONTAINER".
 declare -A EXPOSE=()
 for tok in "${EXPOSE_RAW[@]:-}"; do
-    [[ -n "$tok" ]] || continue
-    IFS=: read -r er eh ec <<<"$tok"
-    es="$(sanitize "$er")"
-    EXPOSE[$es]="${EXPOSE[$es]:-}${EXPOSE[$es]:+$'\n'}${eh}:${ec}"
+  [[ -n "$tok" ]] || continue
+  IFS=: read -r er eh ec <<<"$tok"
+  es="$(sanitize "$er")"
+  EXPOSE[$es]="${EXPOSE[$es]:-}${EXPOSE[$es]:+$'\n'}${eh}:${ec}"
 done
 
 # Auto-start dev command per service: svc -> command string (boot tmux window).
 declare -A DEVCMD=()
 for tok in "${DEVCMD_RAW[@]:-}"; do
-    [[ -n "$tok" ]] || continue
-    DEVCMD["$(sanitize "${tok%%=*}")"]="${tok#*=}"
+  [[ -n "$tok" ]] || continue
+  DEVCMD["$(sanitize "${tok%%=*}")"]="${tok#*=}"
 done
 
 # The kit's start command per service: svc -> command string (claude-kit start, at boot).
 declare -A STARTCMD=()
 for tok in "${STARTCMD_RAW[@]:-}"; do
-    [[ -n "$tok" ]] || continue
-    STARTCMD["$(sanitize "${tok%%=*}")"]="${tok#*=}"
+  [[ -n "$tok" ]] || continue
+  STARTCMD["$(sanitize "${tok%%=*}")"]="${tok#*=}"
 done
 # Per-service pids limit: svc -> N.
 declare -A PIDS=()
 for tok in "${PIDS_RAW[@]:-}"; do
-    [[ -n "$tok" ]] || continue
-    [[ "$tok" == ?*=* ]] || die "--pids must be SVC=N (got '$tok')"
-    [[ "${tok#*=}" =~ ^[1-9][0-9]*$ ]] || die "--pids value must be a positive integer (got '${tok#*=}')"
-    PIDS["$(sanitize "${tok%%=*}")"]="${tok#*=}"
+  [[ -n "$tok" ]] || continue
+  [[ "$tok" == ?*=* ]] || die "--pids must be SVC=N (got '$tok')"
+  [[ "${tok#*=}" =~ ^[1-9][0-9]*$ ]] || die "--pids value must be a positive integer (got '${tok#*=}')"
+  PIDS["$(sanitize "${tok%%=*}")"]="${tok#*=}"
 done
 
 # Per-repo resource overrides: svc -> value. Repos with no entry fall back to
 # the global CLAUDE_CPU_LIMIT / CLAUDE_MEM_LIMIT at emit time.
 declare -A CPU=() MEM=()
 for tok in "${CPU_RAW[@]:-}"; do
-    [[ -n "$tok" ]] || continue
-    [[ "$tok" == *=* ]] || die "--cpu must be REPO=N (got '$tok')"
-    cpv="${tok#*=}"
-    [[ "$cpv" =~ ^[0-9]+(\.[0-9]+)?$ ]] || die "--cpu value must be a number (got '$cpv')"
-    CPU["$(sanitize "${tok%%=*}")"]="$cpv"
+  [[ -n "$tok" ]] || continue
+  [[ "$tok" == *=* ]] || die "--cpu must be REPO=N (got '$tok')"
+  cpv="${tok#*=}"
+  [[ "$cpv" =~ ^[0-9]+(\.[0-9]+)?$ ]] || die "--cpu value must be a number (got '$cpv')"
+  CPU["$(sanitize "${tok%%=*}")"]="$cpv"
 done
 for tok in "${MEM_RAW[@]:-}"; do
-    [[ -n "$tok" ]] || continue
-    [[ "$tok" == *=* ]] || die "--mem must be REPO=SIZE (got '$tok')"
-    mmv="${tok#*=}"
-    [[ "$mmv" =~ ^[0-9]+[bkmgBKMG]?$ ]] || die "--mem value must be a size like 4g (got '$mmv')"
-    MEM["$(sanitize "${tok%%=*}")"]="$mmv"
+  [[ -n "$tok" ]] || continue
+  [[ "$tok" == *=* ]] || die "--mem must be REPO=SIZE (got '$tok')"
+  mmv="${tok#*=}"
+  [[ "$mmv" =~ ^[0-9]+[bkmgBKMG]?$ ]] || die "--mem value must be a size like 4g (got '$mmv')"
+  MEM["$(sanitize "${tok%%=*}")"]="$mmv"
 done
 # Per-repo model override: svc -> model alias/id. Repos with no entry inherit the
 # CLAUDE_MODEL env var at run time, falling back to opus (the best available). An entry with
@@ -386,73 +386,73 @@ done
 # CLAUDE_MODEL, which the entrypoint turns into opus, as `claude-launch --model ""` does.
 declare -A MODEL=()
 for tok in "${MODEL_RAW[@]:-}"; do
-    [[ -n "$tok" ]] || continue
-    MODEL["$(sanitize "${tok%%=*}")"]="${tok#*=}"
+  [[ -n "$tok" ]] || continue
+  MODEL["$(sanitize "${tok%%=*}")"]="${tok#*=}"
 done
 # Frontend debugging: services with chrome-devtools MCP enabled (CLAUDE_BROWSER=1).
 # Image must be built with WITH_BROWSER=1 (`make build-browser`).
 declare -A BROWSER=()
 for tok in "${BROWSER_RAW[@]:-}"; do
-    [[ -n "$tok" ]] || continue
-    for one in $(echo "$tok" | tr ',' ' '); do
-        BROWSER["$(sanitize "$one")"]=1
-    done
+  [[ -n "$tok" ]] || continue
+  for one in $(echo "$tok" | tr ',' ' '); do
+    BROWSER["$(sanitize "$one")"]=1
+  done
 done
 # GPU sessions: services that get the host's NVIDIA GPU through CDI (CLAUDE_GPU=1).
 # Checked against the final repo list below: a typo must not silently mean "no GPU".
 declare -A GPU=()
 for tok in "${GPU_RAW[@]:-}"; do
-    [[ -n "$tok" ]] || continue
-    for one in $(echo "$tok" | tr ',' ' '); do
-        GPU["$(sanitize "$one")"]=1
-    done
+  [[ -n "$tok" ]] || continue
+  for one in $(echo "$tok" | tr ',' ' '); do
+    GPU["$(sanitize "$one")"]=1
+  done
 done
 # Containers sessions: rootless podman (CLAUDE_CONTAINERS=1, entrypoint §2d). Checked against
 # the final repo list below, like --gpu.
 declare -A CONTAINERS=()
 for tok in "${CONTAINERS_RAW[@]:-}"; do
-    [[ -n "$tok" ]] || continue
-    for one in $(echo "$tok" | tr ',' ' '); do
-        CONTAINERS["$(sanitize "$one")"]=1
-    done
+  [[ -n "$tok" ]] || continue
+  for one in $(echo "$tok" | tr ',' ' '); do
+    CONTAINERS["$(sanitize "$one")"]=1
+  done
 done
 # KVM sessions: the host's /dev/kvm (CLAUDE_KVM=1, entrypoint §2e). Checked against the final
 # repo list below, like --gpu.
 declare -A KVM=()
 for tok in "${KVM_RAW[@]:-}"; do
-    [[ -n "$tok" ]] || continue
-    for one in $(echo "$tok" | tr ',' ' '); do
-        KVM["$(sanitize "$one")"]=1
-    done
+  [[ -n "$tok" ]] || continue
+  for one in $(echo "$tok" | tr ',' ' '); do
+    KVM["$(sanitize "$one")"]=1
+  done
 done
 # Per-service /scratch tmpfs size: svc -> SIZE. Only a --browser or --gpu service has a
 # tmpfs /scratch to size; that is checked against the final repo list below.
 declare -A SCRATCH=()
 for tok in "${SCRATCH_RAW[@]:-}"; do
-    [[ -n "$tok" ]] || continue
-    [[ "$tok" == ?*=* ]] || die "--scratch-size must be REPO=SIZE (got '$tok')"
-    scv="${tok#*=}"
-    # A unit is required: a bare 8 is 8 bytes to tmpfs, one page that fills on the first write.
-    [[ "$scv" =~ ^[0-9]+[kmgKMG]$ && "$(size_to_mib "$scv")" =~ ^[1-9][0-9]*$ ]] \
-        || die "--scratch-size value must be a size like 8g (got '$scv')"
-    SCRATCH["$(sanitize "${tok%%=*}")"]="$scv"
+  [[ -n "$tok" ]] || continue
+  [[ "$tok" == ?*=* ]] || die "--scratch-size must be REPO=SIZE (got '$tok')"
+  scv="${tok#*=}"
+  # A unit is required: a bare 8 is 8 bytes to tmpfs, one page that fills on the first write.
+  [[ "$scv" =~ ^[0-9]+[kmgKMG]$ && "$(size_to_mib "$scv")" =~ ^[1-9][0-9]*$ ]] \
+    || die "--scratch-size value must be a size like 8g (got '$scv')"
+  SCRATCH["$(sanitize "${tok%%=*}")"]="$scv"
 done
 # Extra external networks per service: svc -> newline-separated network names. Each is
 # declared external once at the top level; the service keeps the stack's default network.
 declare -A XNETS=() XNET_NAMES=()
 for tok in "${XNET_RAW[@]:-}"; do
-    [[ -n "$tok" ]] || continue
-    [[ "$tok" == ?*=?* ]] || die "--extra-network must be REPO=NETWORK (got '$tok')"
-    xs="$(sanitize "${tok%%=*}")"
-    xn="${tok#*=}"
-    [[ "$xn" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]] \
-        || die "--extra-network network must be a Docker network name (got '$xn' in '$tok')"
-    # The name is also its compose key, and `default` is the stack's own network.
-    [[ "$xn" != default && "$xn" != "$NETWORK" ]] \
-        || die "--extra-network '$xn' is the stack's default network already (in '$tok')"
-    [[ $'\n'"${XNETS[$xs]:-}"$'\n' == *$'\n'"$xn"$'\n'* ]] && continue
-    XNETS[$xs]="${XNETS[$xs]:-}${XNETS[$xs]:+$'\n'}${xn}"
-    XNET_NAMES[$xn]=1
+  [[ -n "$tok" ]] || continue
+  [[ "$tok" == ?*=?* ]] || die "--extra-network must be REPO=NETWORK (got '$tok')"
+  xs="$(sanitize "${tok%%=*}")"
+  xn="${tok#*=}"
+  [[ "$xn" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]] \
+    || die "--extra-network network must be a Docker network name (got '$xn' in '$tok')"
+  # The name is also its compose key, and `default` is the stack's own network.
+  [[ "$xn" != default && "$xn" != "$NETWORK" ]] \
+    || die "--extra-network '$xn' is the stack's default network already (in '$tok')"
+  [[ $'\n'"${XNETS[$xs]:-}"$'\n' == *$'\n'"$xn"$'\n'* ]] && continue
+  XNETS[$xs]="${XNETS[$xs]:-}${XNETS[$xs]:+$'\n'}${xn}"
+  XNET_NAMES[$xn]=1
 done
 
 # Runtime plugin marketplaces per service: svc -> comma-separated "name=url" list.
@@ -460,27 +460,27 @@ done
 # the repo, keep the rest verbatim (URLs commonly contain =, : and @).
 declare -A MKTS=()
 for tok in "${MKTS_RAW[@]:-}"; do
-    [[ -n "$tok" ]] || continue
-    ms="$(sanitize "${tok%%=*}")"
-    mv="${tok#*=}"
-    MKTS[$ms]="${MKTS[$ms]:-}${MKTS[$ms]:+,}${mv}"
+  [[ -n "$tok" ]] || continue
+  ms="$(sanitize "${tok%%=*}")"
+  mv="${tok#*=}"
+  MKTS[$ms]="${MKTS[$ms]:-}${MKTS[$ms]:+,}${mv}"
 done
 
 # Runtime plugins per service: svc -> comma-separated "name@mkt" list. Each
 # --plugin value is REPO=PLUGIN[,PLUGIN...]; split on first = then accumulate.
 declare -A PLUGINS=()
 for tok in "${PLUGINS_RAW[@]:-}"; do
-    [[ -n "$tok" ]] || continue
-    ps="$(sanitize "${tok%%=*}")"
-    pv="${tok#*=}"
-    PLUGINS[$ps]="${PLUGINS[$ps]:-}${PLUGINS[$ps]:+,}${pv}"
+  [[ -n "$tok" ]] || continue
+  ps="$(sanitize "${tok%%=*}")"
+  pv="${tok#*=}"
+  PLUGINS[$ps]="${PLUGINS[$ps]:-}${PLUGINS[$ps]:+,}${pv}"
 done
 # Validate each service's kit declaration with the container's own parser, so a typo fails
 # the generation, not the boot.
 for ks in "${!MKTS[@]}" "${!PLUGINS[@]}"; do
-    kit_errs="$(CLAUDE_EXTRA_MARKETPLACES="${MKTS[$ks]:-}" CLAUDE_EXTRA_PLUGINS="${PLUGINS[$ks]:-}" CLAUDE_EXTRA_START_CMD="" \
+  kit_errs="$(CLAUDE_EXTRA_MARKETPLACES="${MKTS[$ks]:-}" CLAUDE_EXTRA_PLUGINS="${PLUGINS[$ks]:-}" CLAUDE_EXTRA_START_CMD="" \
         "$(dirname "${BASH_SOURCE[0]}")/claude-kit" check 2>&1 >/dev/null)" \
-        || die "--marketplace / --plugin for $ks is not valid:
+    || die "--marketplace / --plugin for $ks is not valid:
 $(sed 's/^/       /' <<<"$kit_errs")"
 done
 
@@ -491,51 +491,51 @@ done
 declare -A MOUNTS=()
 declare -A MOUNT_VOLS=()   # volume name -> 1, for the top-level external block
 for tok in "${MOUNTS_RAW[@]:-}"; do
-    [[ -n "$tok" ]] || continue
-    [[ "$tok" == *=* ]] || die "--mount must be REPO=VOLUME:/PATH[:ro] (got '$tok')"
-    us="$(sanitize "${tok%%=*}")"
-    uv="${tok#*=}"
-    IFS=: read -r mvol mpath mopt <<<"$uv"
-    # A named volume only: a host path here would punch a hole out of the
-    # container's filesystem, which is not what this flag is for.
-    [[ "$mvol" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]] \
-        || die "--mount volume must be a named volume, not a path (got '$mvol' in '$tok')"
-    [[ "$mpath" == /* ]] \
-        || die "--mount path must be absolute (got '$mpath' in '$tok')"
-    [[ -z "$mopt" || "$mopt" == "ro" || "$mopt" == "rw" ]] \
-        || die "--mount option must be ro or rw (got '$mopt' in '$tok')"
-    # Refuse to shadow a mount the service already owns: silently masking the
-    # workspace or config volume would be near-impossible to debug from inside.
-    case "$mpath" in
-        /workspace|/home/claude/.claude|/auth|/cache|/state|/etc/ssh/host-keys|/etc/claude|/etc/claude/*)
-            die "--mount path '$mpath' would shadow a mount the service already has (in '$tok')" ;;
-    esac
-    # A container's private state (/state) and its config (sessions, its copy of the
-    # credentials) are that container's alone: mounting one into a second service is exactly
-    # the cross-container read they exist to prevent, whichever stack owns it.
-    case "$mvol" in
-        claude-state-*|claude-config-*)
-            die "--mount volume '$mvol' is one container's private state or config: it is never mounted into another service (in '$tok')" ;;
-    esac
-    MOUNTS[$us]="${MOUNTS[$us]:-}${MOUNTS[$us]:+$'\n'}${mvol}:${mpath}${mopt:+:$mopt}"
-    MOUNT_VOLS[$mvol]=1
+  [[ -n "$tok" ]] || continue
+  [[ "$tok" == *=* ]] || die "--mount must be REPO=VOLUME:/PATH[:ro] (got '$tok')"
+  us="$(sanitize "${tok%%=*}")"
+  uv="${tok#*=}"
+  IFS=: read -r mvol mpath mopt <<<"$uv"
+  # A named volume only: a host path here would punch a hole out of the
+  # container's filesystem, which is not what this flag is for.
+  [[ "$mvol" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]] \
+    || die "--mount volume must be a named volume, not a path (got '$mvol' in '$tok')"
+  [[ "$mpath" == /* ]] \
+    || die "--mount path must be absolute (got '$mpath' in '$tok')"
+  [[ -z "$mopt" || "$mopt" == "ro" || "$mopt" == "rw" ]] \
+    || die "--mount option must be ro or rw (got '$mopt' in '$tok')"
+  # Refuse to shadow a mount the service already owns: silently masking the
+  # workspace or config volume would be near-impossible to debug from inside.
+  case "$mpath" in
+    /workspace|/home/claude/.claude|/auth|/cache|/state|/etc/ssh/host-keys|/etc/claude|/etc/claude/*)
+      die "--mount path '$mpath' would shadow a mount the service already has (in '$tok')" ;;
+  esac
+  # A container's private state (/state) and its config (sessions, its copy of the
+  # credentials) are that container's alone: mounting one into a second service is exactly
+  # the cross-container read they exist to prevent, whichever stack owns it.
+  case "$mvol" in
+    claude-state-*|claude-config-*)
+      die "--mount volume '$mvol' is one container's private state or config: it is never mounted into another service (in '$tok')" ;;
+  esac
+  MOUNTS[$us]="${MOUNTS[$us]:-}${MOUNTS[$us]:+$'\n'}${mvol}:${mpath}${mopt:+:$mopt}"
+  MOUNT_VOLS[$mvol]=1
 done
 
 # Named sessions per service: svc -> CLAUDE_SESSIONS (entries joined by '; '). Validated
 # with the container's own parser, so a typo fails here, not as a skipped session at boot.
 declare -A SESSIONS=()
 for tok in "${SESSION_RAW[@]:-}"; do
-    [[ -n "$tok" ]] || continue
-    ss="$(sanitize "${tok%%=*}")"
-    sv="${tok#*=}"
-    SESSIONS[$ss]="${SESSIONS[$ss]:-}${SESSIONS[$ss]:+; }${sv}"
+  [[ -n "$tok" ]] || continue
+  ss="$(sanitize "${tok%%=*}")"
+  sv="${tok#*=}"
+  SESSIONS[$ss]="${SESSIONS[$ss]:-}${SESSIONS[$ss]:+; }${sv}"
 done
 for ss in "${!SESSIONS[@]}"; do
-    spec_errs="$("$(dirname "${BASH_SOURCE[0]}")/claude-sessions" check "${SESSIONS[$ss]}" 2>&1 >/dev/null)" \
-        || die "--session for $ss is not valid:
+  spec_errs="$("$(dirname "${BASH_SOURCE[0]}")/claude-sessions" check "${SESSIONS[$ss]}" 2>&1 >/dev/null)" \
+    || die "--session for $ss is not valid:
 $(sed 's/^/       /' <<<"$spec_errs")"
-    # Valid, but it may still say something (the removed `chain` setting): pass it on.
-    [[ -z "$spec_errs" ]] || warn "--session for $ss: $(sed 's/^CLAUDE_SESSIONS: warning: //' <<<"$spec_errs")"
+  # Valid, but it may still say something (the removed `chain` setting): pass it on.
+  [[ -z "$spec_errs" ]] || warn "--session for $ss: $(sed 's/^CLAUDE_SESSIONS: warning: //' <<<"$spec_errs")"
 done
 
 # Extra environment per service: svc -> newline-separated KEY=VALUE. A key this generator
@@ -543,12 +543,12 @@ done
 GENERATED_ENV_RE='^(CLAUDE_PROJECT_NAME|CLAUDE_MODEL|CLAUDE_PERMISSION_MODE|CLAUDE_MANAGED_POLICY|CLAUDE_SECRET_GUARD|CLAUDE_BROKER_GIT_KEY|CLAUDE_EGRESS_[A-Z_]+|CLAUDE_OTEL_[A-Z_]+|OTEL_[A-Z_]+|CLAUDE_CODE_MAX_SUBAGENTS_PER_SESSION|BASH_DEFAULT_TIMEOUT_MS|BASH_MAX_TIMEOUT_MS|API_TIMEOUT_MS|GIT_REPO_URL|GIT_REPOS|GIT_REPO_BRANCH|CLAUDE_DEV_CMD|CLAUDE_BROWSER|CLAUDE_GPU[A-Z_]*|CLAUDE_KVM|CLAUDE_ACCOUNTS|TMPDIR|CLAUDE_STATE_DIR|CLAUDE_EXTRA_MARKETPLACES|CLAUDE_EXTRA_PLUGINS|CLAUDE_EXTRA_START_CMD|GIT_AUTHOR_[A-Z]+|GIT_COMMITTER_[A-Z]+|GH_TOKEN|CLAUDE_SESSIONS)$'
 declare -A ENVS=()
 for tok in "${ENV_RAW[@]:-}"; do
-    [[ -n "$tok" ]] || continue
-    es="$(sanitize "${tok%%=*}")"
-    ekv="${tok#*=}"
-    ek="${ekv%%=*}"
-    [[ ! "$ek" =~ $GENERATED_ENV_RE ]] || die "--env $ek: the generator already sets it; use its own flag (--model, --session, --dev-cmd, --start-cmd, ...) or the stack's .env"
-    ENVS[$es]="${ENVS[$es]:-}${ENVS[$es]:+$'\n'}${ekv}"
+  [[ -n "$tok" ]] || continue
+  es="$(sanitize "${tok%%=*}")"
+  ekv="${tok#*=}"
+  ek="${ekv%%=*}"
+  [[ ! "$ek" =~ $GENERATED_ENV_RE ]] || die "--env $ek: the generator already sets it; use its own flag (--model, --session, --dev-cmd, --start-cmd, ...) or the stack's .env"
+  ENVS[$es]="${ENVS[$es]:-}${ENVS[$es]:+$'\n'}${ekv}"
 done
 
 # Named-account rotation per service: svc -> comma-separated account names.
@@ -560,29 +560,29 @@ done
 declare -A ACCOUNTS=()
 declare -A ACCOUNT_VOLS=()
 for tok in "${ACCOUNTS_RAW[@]:-}"; do
-    [[ -n "$tok" ]] || continue
-    as="$(sanitize "${tok%%=*}")"
-    av="${tok#*=}"
-    for one in $(echo "$av" | tr ',' ' '); do
-        one="$(sanitize "$one")"
-        ACCOUNTS[$as]="${ACCOUNTS[$as]:-}${ACCOUNTS[$as]:+,}${one}"
-        ACCOUNT_VOLS["$(account_auth_volume "$one")"]=1
-    done
+  [[ -n "$tok" ]] || continue
+  as="$(sanitize "${tok%%=*}")"
+  av="${tok#*=}"
+  for one in $(echo "$av" | tr ',' ' '); do
+    one="$(sanitize "$one")"
+    ACCOUNTS[$as]="${ACCOUNTS[$as]:-}${ACCOUNTS[$as]:+,}${one}"
+    ACCOUNT_VOLS["$(account_auth_volume "$one")"]=1
+  done
 done
 
 # The generated multi-repo compose is deployment config, not part of this
 # project: refuse to write it anywhere inside the repo so it can't be
 # committed here by accident. Resolve paths without requiring them to exist.
 abspath() {
-    if command -v realpath >/dev/null 2>&1; then realpath -m -- "$1"
-    else case "$1" in /*) printf '%s\n' "$1";; *) printf '%s\n' "$PWD/$1";; esac
-    fi
+  if command -v realpath >/dev/null 2>&1; then realpath -m -- "$1"
+  else case "$1" in /*) printf '%s\n' "$1";; *) printf '%s\n' "$PWD/$1";; esac
+  fi
 }
 OUT_ABS="$(abspath "$OUT")"
 REPO_ABS="$(abspath "$CLAUDE_DOCKER_ROOT")"
 case "$OUT_ABS/" in
-    "$REPO_ABS"/*)
-        die "refusing to write inside the repo ($REPO_ABS).
+  "$REPO_ABS"/*)
+    die "refusing to write inside the repo ($REPO_ABS).
        This is deployment config: point --out at a path outside the repo,
        e.g. --out /srv/claude/docker-compose.yml" ;;
 esac
@@ -640,29 +640,29 @@ size_to_mib "$GPU_SCRATCH_TMPFS" >/dev/null || die "CLAUDE_GPU_SCRATCH_TMPFS '$G
 # org with a few one-off repos from elsewhere.
 declare -a REPOS=()
 if [[ -n "$ORG" ]]; then
-    command -v gh >/dev/null 2>&1 \
-        || die "gh not found and --org given. Install/auth gh, or drop --org and pass owner/repo args."
-    gh auth status >/dev/null 2>&1 \
-        || die "gh is not authenticated. Run 'gh auth login' first."
-    info "Enumerating ${ORG}/* via gh…"
-    json="$(gh repo list "$ORG" --limit "$LIMIT" \
+  command -v gh >/dev/null 2>&1 \
+    || die "gh not found and --org given. Install/auth gh, or drop --org and pass owner/repo args."
+  gh auth status >/dev/null 2>&1 \
+    || die "gh is not authenticated. Run 'gh auth login' first."
+  info "Enumerating ${ORG}/* via gh…"
+  json="$(gh repo list "$ORG" --limit "$LIMIT" \
         --json name,isFork,isArchived 2>/dev/null)" \
-        || die "gh repo list $ORG failed"
-    while IFS=$'\t' read -r name branch; do
-        [[ -n "$name" ]] && REPOS+=("$ORG	$name	$branch")
-    done < <(echo "$json" | jq -r --argjson f "$WANT_FORKS" --argjson a "$WANT_ARCHIVED" '
+    || die "gh repo list $ORG failed"
+  while IFS=$'\t' read -r name branch; do
+    [[ -n "$name" ]] && REPOS+=("$ORG	$name	$branch")
+  done < <(echo "$json" | jq -r --argjson f "$WANT_FORKS" --argjson a "$WANT_ARCHIVED" '
         .[] | select(($f==1 or (.isFork|not)) and ($a==1 or (.isArchived|not)))
         | [.name, ""] | @tsv')
 fi
 for r in "${REPO_ARGS[@]:-}"; do
-    [[ -n "$r" ]] || continue
-    spec="${r%%:*}"
-    branch="$( [[ "$r" == *:* ]] && echo "${r#*:}" || echo '' )"
-    if [[ "$spec" == */* ]]; then owner="${spec%%/*}"; name="${spec##*/}"
-    else owner="$ORG"; name="$spec"; fi
-    [[ -n "$owner" ]] || die "repo '$r' has no owner: pass owner/repo or set --org"
-    [[ -n "$name"  ]] || die "repo '$r' has no name"
-    REPOS+=("$owner	$name	$branch")
+  [[ -n "$r" ]] || continue
+  spec="${r%%:*}"
+  branch="$( [[ "$r" == *:* ]] && echo "${r#*:}" || echo '' )"
+  if [[ "$spec" == */* ]]; then owner="${spec%%/*}"; name="${spec##*/}"
+  else owner="$ORG"; name="$spec"; fi
+  [[ -n "$owner" ]] || die "repo '$r' has no owner: pass owner/repo or set --org"
+  [[ -n "$name"  ]] || die "repo '$r' has no name"
+  REPOS+=("$owner	$name	$branch")
 done
 [[ ${#REPOS[@]} -gt 0 || ${#GROUP_RAW[@]} -gt 0 ]] || die "no repos to emit (pass repo args, --org or --group)"
 
@@ -673,13 +673,13 @@ declare -a FINAL=()
 match_any() { local n="$1"; shift; for g in "$@"; do [[ "$n" == $g ]] && return 0; done; return 1; }
 # sort by repo name so port assignment is stable across regenerations
 while IFS=$'\t' read -r owner name branch; do
-    [[ -n "$name" ]] || continue
-    if [[ ${#INCLUDE[@]} -gt 0 ]]; then match_any "$name" "${INCLUDE[@]}" || continue; fi
-    if [[ ${#EXCLUDE[@]} -gt 0 ]]; then match_any "$name" "${EXCLUDE[@]}" && continue; fi
-    s="$(sanitize "$name")"
-    [[ -n "${SEEN[$s]:-}" ]] && continue
-    SEEN[$s]=1
-    FINAL+=("$s	$owner	$name	$branch")
+  [[ -n "$name" ]] || continue
+  if [[ ${#INCLUDE[@]} -gt 0 ]]; then match_any "$name" "${INCLUDE[@]}" || continue; fi
+  if [[ ${#EXCLUDE[@]} -gt 0 ]]; then match_any "$name" "${EXCLUDE[@]}" && continue; fi
+  s="$(sanitize "$name")"
+  [[ -n "${SEEN[$s]:-}" ]] && continue
+  SEEN[$s]=1
+  FINAL+=("$s	$owner	$name	$branch")
 done < <(printf '%s\n' "${REPOS[@]:-}" | sort -f)
 
 # --- Multi-repo services (--group) -----------------------------------------------
@@ -688,70 +688,70 @@ done < <(printf '%s\n' "${REPOS[@]:-}" | sort -f)
 # every per-repo flag), after the single-repo services so their order never shifts.
 declare -A GROUP_URLS=() GROUP_LABEL=()
 for tok in "${GROUP_RAW[@]:-}"; do
-    [[ -n "$tok" ]] || continue
-    [[ "$tok" == *=* ]] || die "--group must be NAME=REPO[:BRANCH],REPO[:BRANCH],... (got '$tok')"
-    gname="$(sanitize "${tok%%=*}")"
-    [[ -z "${SEEN[$gname]:-}" ]] \
-        || die "--group '$gname' is already a service in this stack: give the group its own name"
-    declare -A gdirs=(); gurls="" glabel=""
-    for m in $(echo "${tok#*=}" | tr ',' ' '); do
-        mspec="${m%%:*}"; mbranch=""
-        [[ "$m" == *:* ]] && mbranch="${m#*:}"
-        if [[ "$mspec" == */* ]]; then mowner="${mspec%%/*}"; mname="${mspec##*/}"
-        else mowner="$ORG"; mname="$mspec"; fi
-        [[ -n "$mowner" ]] || die "--group $gname: repo '$m' has no owner: pass owner/repo or set --org"
-        [[ "$mowner/$mname" =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]] \
-            || die "--group $gname: '$m' is not owner/repo"
-        [[ -z "$mbranch" || "$mbranch" =~ ^[A-Za-z0-9._/-]+$ ]] \
-            || die "--group $gname: branch '$mbranch' has characters a branch name cannot"
-        [[ -z "${gdirs[$mname]:-}" ]] \
-            || die "--group $gname: two repos named '$mname' would both clone into /workspace/$mname"
-        gdirs[$mname]=1
-        gurls="${gurls:+$gurls }git@github.com:${mowner}/${mname}.git${mbranch:+#$mbranch}"
-        glabel="${glabel:+$glabel,}${mowner}/${mname}"
-    done
-    [[ -n "$gurls" ]] || die "--group $gname lists no repos"
-    unset gdirs
-    GROUP_URLS[$gname]="$gurls"; GROUP_LABEL[$gname]="$glabel"
-    SEEN[$gname]=1
-    FINAL+=("$gname	group	$gname	")
+  [[ -n "$tok" ]] || continue
+  [[ "$tok" == *=* ]] || die "--group must be NAME=REPO[:BRANCH],REPO[:BRANCH],... (got '$tok')"
+  gname="$(sanitize "${tok%%=*}")"
+  [[ -z "${SEEN[$gname]:-}" ]] \
+    || die "--group '$gname' is already a service in this stack: give the group its own name"
+  declare -A gdirs=(); gurls="" glabel=""
+  for m in $(echo "${tok#*=}" | tr ',' ' '); do
+    mspec="${m%%:*}"; mbranch=""
+    [[ "$m" == *:* ]] && mbranch="${m#*:}"
+    if [[ "$mspec" == */* ]]; then mowner="${mspec%%/*}"; mname="${mspec##*/}"
+    else mowner="$ORG"; mname="$mspec"; fi
+    [[ -n "$mowner" ]] || die "--group $gname: repo '$m' has no owner: pass owner/repo or set --org"
+    [[ "$mowner/$mname" =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]] \
+      || die "--group $gname: '$m' is not owner/repo"
+    [[ -z "$mbranch" || "$mbranch" =~ ^[A-Za-z0-9._/-]+$ ]] \
+      || die "--group $gname: branch '$mbranch' has characters a branch name cannot"
+    [[ -z "${gdirs[$mname]:-}" ]] \
+      || die "--group $gname: two repos named '$mname' would both clone into /workspace/$mname"
+    gdirs[$mname]=1
+    gurls="${gurls:+$gurls }git@github.com:${mowner}/${mname}.git${mbranch:+#$mbranch}"
+    glabel="${glabel:+$glabel,}${mowner}/${mname}"
+  done
+  [[ -n "$gurls" ]] || die "--group $gname lists no repos"
+  unset gdirs
+  GROUP_URLS[$gname]="$gurls"; GROUP_LABEL[$gname]="$glabel"
+  SEEN[$gname]=1
+  FINAL+=("$gname	group	$gname	")
 done
 
 [[ ${#FINAL[@]} -gt 0 ]] || die "no repos selected (after filters)"
 
 for g in "${!GPU[@]}"; do
-    [[ -n "${SEEN[$g]:-}" ]] \
-        || die "--gpu names '$g', which is not a repo in this stack (repos: $(printf '%s\n' "${FINAL[@]}" | cut -f1 | tr '\n' ' '))"
+  [[ -n "${SEEN[$g]:-}" ]] \
+    || die "--gpu names '$g', which is not a repo in this stack (repos: $(printf '%s\n' "${FINAL[@]}" | cut -f1 | tr '\n' ' '))"
 done
 (( ${#CONTAINERS[@]} == 0 )) || [[ "$CONTAINERS_SECCOMP" != *[\"\\]* ]] \
-    || die "--containers: this checkout's path ($CLAUDE_DOCKER_ROOT) holds a quote or a backslash, which the compose file cannot carry; move the checkout"
+  || die "--containers: this checkout's path ($CLAUDE_DOCKER_ROOT) holds a quote or a backslash, which the compose file cannot carry; move the checkout"
 for g in "${!CONTAINERS[@]}"; do
-    [[ -n "${SEEN[$g]:-}" ]] \
-        || die "--containers names '$g', which is not a repo in this stack (repos: $(printf '%s\n' "${FINAL[@]}" | cut -f1 | tr '\n' ' '))"
+  [[ -n "${SEEN[$g]:-}" ]] \
+    || die "--containers names '$g', which is not a repo in this stack (repos: $(printf '%s\n' "${FINAL[@]}" | cut -f1 | tr '\n' ' '))"
 done
 for g in "${!KVM[@]}"; do
-    [[ -n "${SEEN[$g]:-}" ]] \
-        || die "--kvm names '$g', which is not a repo in this stack (repos: $(printf '%s\n' "${FINAL[@]}" | cut -f1 | tr '\n' ' '))"
+  [[ -n "${SEEN[$g]:-}" ]] \
+    || die "--kvm names '$g', which is not a repo in this stack (repos: $(printf '%s\n' "${FINAL[@]}" | cut -f1 | tr '\n' ' '))"
 done
 for g in "${!SESSIONS[@]}" "${!ENVS[@]}"; do
-    [[ -n "${SEEN[$g]:-}" ]] \
-        || die "--session/--env names '$g', which is not a service in this stack (services: $(printf '%s\n' "${FINAL[@]}" | cut -f1 | tr '\n' ' '))"
+  [[ -n "${SEEN[$g]:-}" ]] \
+    || die "--session/--env names '$g', which is not a service in this stack (services: $(printf '%s\n' "${FINAL[@]}" | cut -f1 | tr '\n' ' '))"
 done
 for g in "${!STARTCMD[@]}" "${!PIDS[@]}"; do
-    [[ -n "${SEEN[$g]:-}" ]] \
-        || die "--start-cmd/--pids names '$g', which is not a service in this stack (services: $(printf '%s\n' "${FINAL[@]}" | cut -f1 | tr '\n' ' '))"
+  [[ -n "${SEEN[$g]:-}" ]] \
+    || die "--start-cmd/--pids names '$g', which is not a service in this stack (services: $(printf '%s\n' "${FINAL[@]}" | cut -f1 | tr '\n' ' '))"
 done
 for g in "${!SCRATCH[@]}"; do
-    [[ -n "${SEEN[$g]:-}" ]] \
-        || die "--scratch-size names '$g', which is not a service in this stack (services: $(printf '%s\n' "${FINAL[@]}" | cut -f1 | tr '\n' ' '))"
+  [[ -n "${SEEN[$g]:-}" ]] \
+    || die "--scratch-size names '$g', which is not a service in this stack (services: $(printf '%s\n' "${FINAL[@]}" | cut -f1 | tr '\n' ' '))"
 done
 for g in "${!XNETS[@]}"; do
-    [[ -n "${SEEN[$g]:-}" ]] \
-        || die "--extra-network names '$g', which is not a service in this stack (services: $(printf '%s\n' "${FINAL[@]}" | cut -f1 | tr '\n' ' '))"
+  [[ -n "${SEEN[$g]:-}" ]] \
+    || die "--extra-network names '$g', which is not a service in this stack (services: $(printf '%s\n' "${FINAL[@]}" | cut -f1 | tr '\n' ' '))"
 done
 for g in "${!SCRATCH[@]}"; do
-    [[ -n "${BROWSER[$g]:-}${GPU[$g]:-}" ]] \
-        || die "--scratch-size names '$g', whose /scratch is a disk volume (claude-scratch-$g) with no size to set: only a --browser or --gpu service has a RAM tmpfs /scratch"
+  [[ -n "${BROWSER[$g]:-}${GPU[$g]:-}" ]] \
+    || die "--scratch-size names '$g', whose /scratch is a disk volume (claude-scratch-$g) with no size to set: only a --browser or --gpu service has a RAM tmpfs /scratch"
 done
 
 # --- Stable SSH port assignment ----------------------------------------------
@@ -760,10 +760,10 @@ done
 # running containers.
 declare -A SVCPORT=() USEDPORT=()
 if [[ -f "$OUT" ]]; then
-    while IFS=$'\t' read -r psvc pport; do
-        [[ -n "$psvc" && -n "$pport" ]] || continue
-        SVCPORT[$psvc]="$pport"; USEDPORT[$pport]=1
-    done < <(awk '
+  while IFS=$'\t' read -r psvc pport; do
+    [[ -n "$psvc" && -n "$pport" ]] || continue
+    SVCPORT[$psvc]="$pport"; USEDPORT[$pport]=1
+  done < <(awk '
         /^[[:space:]]*container_name:[[:space:]]*claude-/ {
             s=$0; sub(/^[[:space:]]*container_name:[[:space:]]*claude-/,"",s);
             sub(/[[:space:]]+$/,"",s) }
@@ -777,25 +777,25 @@ fi
 # SVCPORT (stable per-repo ports) is untouched. Fails safe if docker is
 # unreachable: ports_used_by_claude ends in `|| true` and prints nothing.
 while IFS= read -r pport; do
-    [[ "$pport" =~ ^[0-9]+$ ]] && USEDPORT[$pport]=1
+  [[ "$pport" =~ ^[0-9]+$ ]] && USEDPORT[$pport]=1
 done < <(ports_used_by_claude)
 # next_port marks USEDPORT and reports the chosen port in the global NEXT_PORT.
 # It must NOT be called via $(...): a command-substitution subshell would
 # discard the USEDPORT updates, so every new repo would get the same port.
 NEXT_PORT=""
 next_port() {
-    local p
-    for ((p=PORT_BASE; p<=SSH_PORT_RANGE_END; p++)); do
-        [[ -n "${USEDPORT[$p]:-}" ]] && continue
-        USEDPORT[$p]=1; NEXT_PORT="$p"; return 0
-    done
-    die "no free SSH port in ${PORT_BASE}-${SSH_PORT_RANGE_END} for new repos"
+  local p
+  for ((p=PORT_BASE; p<=SSH_PORT_RANGE_END; p++)); do
+    [[ -n "${USEDPORT[$p]:-}" ]] && continue
+    USEDPORT[$p]=1; NEXT_PORT="$p"; return 0
+  done
+  die "no free SSH port in ${PORT_BASE}-${SSH_PORT_RANGE_END} for new repos"
 }
 for row in "${FINAL[@]}"; do
-    IFS=$'\t' read -r svc _ _ <<<"$row"
-    [[ -n "${SVCPORT[$svc]:-}" ]] && continue
-    next_port
-    SVCPORT[$svc]="$NEXT_PORT"
+  IFS=$'\t' read -r svc _ _ <<<"$row"
+  [[ -n "${SVCPORT[$svc]:-}" ]] && continue
+  next_port
+  SVCPORT[$svc]="$NEXT_PORT"
 done
 
 # --- Emit compose ------------------------------------------------------------
@@ -841,73 +841,73 @@ services:
 EOF
 
 for row in "${FINAL[@]}"; do
-    IFS=$'\t' read -r svc owner name branch <<<"$row"
-    url="git@github.com:${owner}/${name}.git"
-    # A --group service clones several repos into /workspace/<repo> (GIT_REPOS) instead of
-    # one repo into /workspace itself.
-    if [[ -n "${GROUP_URLS[$svc]:-}" ]]; then
-        svc_repo_env="GIT_REPOS: \"${GROUP_URLS[$svc]}\""
-        svc_repo_label="group:${GROUP_LABEL[$svc]}"
-    else
-        svc_repo_env="GIT_REPO_URL: \"${url}\""
-        svc_repo_label="${url}"
+  IFS=$'\t' read -r svc owner name branch <<<"$row"
+  url="git@github.com:${owner}/${name}.git"
+  # A --group service clones several repos into /workspace/<repo> (GIT_REPOS) instead of
+  # one repo into /workspace itself.
+  if [[ -n "${GROUP_URLS[$svc]:-}" ]]; then
+    svc_repo_env="GIT_REPOS: \"${GROUP_URLS[$svc]}\""
+    svc_repo_label="group:${GROUP_LABEL[$svc]}"
+  else
+    svc_repo_env="GIT_REPO_URL: \"${url}\""
+    svc_repo_label="${url}"
+  fi
+  port="${SVCPORT[$svc]}"
+  svc_cpu="${CPU[$svc]:-$CLAUDE_CPU_LIMIT}"
+  svc_mem="${MEM[$svc]:-$CLAUDE_MEM_LIMIT}"
+  # Soft memory floor rides the effective limit: the global reservation for the
+  # global limit, a derived 75% for a per-repo --mem override, so an override
+  # can never invert reservation > limit (the daemon rejects that).
+  if [[ "$svc_mem" == "$CLAUDE_MEM_LIMIT" ]]; then svc_res="$CLAUDE_MEM_RESERVATION"
+  else svc_res="$(mem_reservation_for "$svc_mem")" \
+    || die "--mem '$svc_mem' for $svc is unparseable (want e.g. 4g)"; fi
+  svc_pids="${PIDS[$svc]:-$CLAUDE_PIDS_LIMIT}"
+  # Browser variants: cap pids harder (a chromium/ffmpeg leak fails fast instead of
+  # piling up) and put /scratch on a RAM tmpfs (svc_scratch_tmpfs, appended to the
+  # tmpfs list) with NO disk volume mount/declaration (svc_scratch_vol left empty).
+  # Non-browser build-repos keep the disk-backed scratch volume. See BROWSER_* above.
+  # GPU services take the same RAM /scratch (GPU_SCRATCH_TMPFS); one that is both gets
+  # the larger size.
+  if [[ -n "${BROWSER[$svc]:-}" || -n "${GPU[$svc]:-}" ]]; then
+    svc_scratch_size=""
+    if [[ -n "${BROWSER[$svc]:-}" ]]; then
+      svc_pids="${PIDS[$svc]:-$BROWSER_PIDS_LIMIT}"
+      svc_scratch_size="$BROWSER_SCRATCH_TMPFS"
     fi
-    port="${SVCPORT[$svc]}"
-    svc_cpu="${CPU[$svc]:-$CLAUDE_CPU_LIMIT}"
-    svc_mem="${MEM[$svc]:-$CLAUDE_MEM_LIMIT}"
-    # Soft memory floor rides the effective limit: the global reservation for the
-    # global limit, a derived 75% for a per-repo --mem override, so an override
-    # can never invert reservation > limit (the daemon rejects that).
-    if [[ "$svc_mem" == "$CLAUDE_MEM_LIMIT" ]]; then svc_res="$CLAUDE_MEM_RESERVATION"
-    else svc_res="$(mem_reservation_for "$svc_mem")" \
-        || die "--mem '$svc_mem' for $svc is unparseable (want e.g. 4g)"; fi
-    svc_pids="${PIDS[$svc]:-$CLAUDE_PIDS_LIMIT}"
-    # Browser variants: cap pids harder (a chromium/ffmpeg leak fails fast instead of
-    # piling up) and put /scratch on a RAM tmpfs (svc_scratch_tmpfs, appended to the
-    # tmpfs list) with NO disk volume mount/declaration (svc_scratch_vol left empty).
-    # Non-browser build-repos keep the disk-backed scratch volume. See BROWSER_* above.
-    # GPU services take the same RAM /scratch (GPU_SCRATCH_TMPFS); one that is both gets
-    # the larger size.
-    if [[ -n "${BROWSER[$svc]:-}" || -n "${GPU[$svc]:-}" ]]; then
-        svc_scratch_size=""
-        if [[ -n "${BROWSER[$svc]:-}" ]]; then
-            svc_pids="${PIDS[$svc]:-$BROWSER_PIDS_LIMIT}"
-            svc_scratch_size="$BROWSER_SCRATCH_TMPFS"
-        fi
-        if [[ -n "${GPU[$svc]:-}" ]] && { [[ -z "$svc_scratch_size" ]] \
-                || (( $(size_to_mib "$GPU_SCRATCH_TMPFS") > $(size_to_mib "$svc_scratch_size") )); }; then
-            svc_scratch_size="$GPU_SCRATCH_TMPFS"
-        fi
-        svc_scratch_size="${SCRATCH[$svc]:-$svc_scratch_size}"
-        svc_scratch_tmpfs=$'\n      - /scratch:rw,nosuid,nodev,exec,size='"${svc_scratch_size}"
-        svc_scratch_vol=""
-    else
-        svc_scratch_tmpfs=""
-        svc_scratch_vol=$'\n      - claude-scratch-'"${svc}"':/scratch'
+    if [[ -n "${GPU[$svc]:-}" ]] && { [[ -z "$svc_scratch_size" ]] \
+        || (( $(size_to_mib "$GPU_SCRATCH_TMPFS") > $(size_to_mib "$svc_scratch_size") )); }; then
+      svc_scratch_size="$GPU_SCRATCH_TMPFS"
     fi
-    # Auth mount: either the single shared claude-auth volume (default), or one
-    # read-write mount per named account (--accounts) at /auth-accounts/<name>:
-    # mutually exclusive per service, mirroring claude-launch --accounts. Read-write:
-    # the credential reconcile loop writes refreshed tokens back into whichever
-    # account volume is active.
-    if [[ -n "${ACCOUNTS[$svc]:-}" ]]; then
-        svc_auth_lines=""
-        for one in $(echo "${ACCOUNTS[$svc]}" | tr ',' ' '); do
-            svc_auth_lines+=$'\n      - '"$(account_auth_volume "$one")"':/auth-accounts/'"${one}"
-        done
-    else
-        svc_auth_lines=$'\n      - claude-auth:/auth'
-    fi
-    # Per-repo --model override emits a literal (an empty one: the entrypoint's default);
-    # otherwise emit a compose interpolation so a fleet-wide CLAUDE_MODEL (env/.env) wins,
-    # defaulting to opus, the best available model, when nothing is set.
-    if [[ -v "MODEL[$svc]" ]]; then svc_model="${MODEL[$svc]}"
-    else svc_model='${CLAUDE_MODEL:-opus}'; fi
-    # Image selection: Chromium is baked, not mounted, so a --browser service needs the
-    # browser image.
-    svc_image="${CLAUDE_IMAGE}"
-    [[ -n "${BROWSER[$svc]:-}" ]] && svc_image="$BROWSER_IMAGE"
-    cat <<EOF
+    svc_scratch_size="${SCRATCH[$svc]:-$svc_scratch_size}"
+    svc_scratch_tmpfs=$'\n      - /scratch:rw,nosuid,nodev,exec,size='"${svc_scratch_size}"
+    svc_scratch_vol=""
+  else
+    svc_scratch_tmpfs=""
+    svc_scratch_vol=$'\n      - claude-scratch-'"${svc}"':/scratch'
+  fi
+  # Auth mount: either the single shared claude-auth volume (default), or one
+  # read-write mount per named account (--accounts) at /auth-accounts/<name>:
+  # mutually exclusive per service, mirroring claude-launch --accounts. Read-write:
+  # the credential reconcile loop writes refreshed tokens back into whichever
+  # account volume is active.
+  if [[ -n "${ACCOUNTS[$svc]:-}" ]]; then
+    svc_auth_lines=""
+    for one in $(echo "${ACCOUNTS[$svc]}" | tr ',' ' '); do
+      svc_auth_lines+=$'\n      - '"$(account_auth_volume "$one")"':/auth-accounts/'"${one}"
+    done
+  else
+    svc_auth_lines=$'\n      - claude-auth:/auth'
+  fi
+  # Per-repo --model override emits a literal (an empty one: the entrypoint's default);
+  # otherwise emit a compose interpolation so a fleet-wide CLAUDE_MODEL (env/.env) wins,
+  # defaulting to opus, the best available model, when nothing is set.
+  if [[ -v "MODEL[$svc]" ]]; then svc_model="${MODEL[$svc]}"
+  else svc_model='${CLAUDE_MODEL:-opus}'; fi
+  # Image selection: Chromium is baked, not mounted, so a --browser service needs the
+  # browser image.
+  svc_image="${CLAUDE_IMAGE}"
+  [[ -n "${BROWSER[$svc]:-}" ]] && svc_image="$BROWSER_IMAGE"
+  cat <<EOF
   ${svc}:
     image: ${svc_image}
     build:
@@ -950,55 +950,55 @@ for row in "${FINAL[@]}"; do
     ports:
       - "${BIND_PREFIX}${port}:22"
 EOF
-    # Extra published ports (dev servers) belong to the ports: list, emit them
-    # HERE, right after the SSH port. Emitting them after cap_add (as an earlier
-    # version did) made YAML attach them to the cap_add list, so the mapping was
-    # silently parsed as a bogus capability instead of a published port.
-    if [[ -n "${EXPOSE[$svc]:-}" ]]; then
-        while IFS= read -r m; do
-            [[ -n "$m" ]] && echo "      - \"${m}\""
-        done <<<"${EXPOSE[$svc]}"
-    fi
-    # --gpu: the host's NVIDIA GPU through CDI, by device NAME, on the default runc runtime.
-    # The NVIDIA Container Toolkit's CDI spec injects the device nodes, the driver's user
-    # libraries (CUDA, OptiX, the EGL/GLX vendor libraries) and nvidia-smi; no runtime:
-    # line, no extra capability, no privilege. The image ships only the vendor-neutral
-    # glvnd side.
-    # --containers adds /dev/net/tun for pasta, podman's rootless network.
-    # --kvm adds the host's /dev/kvm; §2e puts the agent in its group (no group_add: gosu and
-    # SSH logins take groups from the container's /etc/group).
-    if [[ -n "${GPU[$svc]:-}${CONTAINERS[$svc]:-}${KVM[$svc]:-}" ]]; then
-        echo "    devices:"
-        [[ -z "${GPU[$svc]:-}" ]] || echo "      - nvidia.com/gpu=all"
-        [[ -z "${CONTAINERS[$svc]:-}" ]] || echo "      - $CONTAINERS_TUN_DEV"
-        [[ -z "${KVM[$svc]:-}" ]] || echo "      - /dev/kvm"
-    fi
-    # Escape hardening (mirrors claude-launch via _common.sh): no-new-privileges
-    # always; drop ALL caps + re-add the minimal set unless CLAUDE_HARDEN_CAPS=0;
-    # add NET_ADMIN when the egress firewall is enabled.
-    echo "    security_opt:"
-    echo "      - no-new-privileges:true"
-    # --containers: the options of containers_run_args (bin/_common.sh), and nothing else.
-    if [[ -n "${CONTAINERS[$svc]:-}" ]]; then
-        echo "      - \"seccomp=${CONTAINERS_SECCOMP//\$/\$\$}\""
-        echo "      - apparmor=unconfined"
-        echo "      - systempaths=unconfined"
-    fi
-    _caps=""
-    if [[ "$CLAUDE_HARDEN_CAPS" =~ ^(1|true|yes|on)$ ]]; then
-        echo "    cap_drop:"
-        echo "      - ALL"
-        _caps="$CLAUDE_MIN_CAPS"
-    fi
-    # `strict` is the fail-CLOSED spelling of lockdown and needs the same capability:
-    # a strict service denied NET_ADMIN could never apply its ruleset, and would
-    # therefore refuse to start on every `up`.
-    [[ "${CLAUDE_EGRESS_LOCKDOWN:-0}" =~ ^(1|true|yes|on|strict)$ ]] && _caps="$_caps NET_ADMIN"
-    if [[ -n "${_caps// }" ]]; then
-        echo "    cap_add:"
-        for c in $_caps; do echo "      - $c"; done
-    fi
-    cat <<EOF
+  # Extra published ports (dev servers) belong to the ports: list, emit them
+  # HERE, right after the SSH port. Emitting them after cap_add (as an earlier
+  # version did) made YAML attach them to the cap_add list, so the mapping was
+  # silently parsed as a bogus capability instead of a published port.
+  if [[ -n "${EXPOSE[$svc]:-}" ]]; then
+    while IFS= read -r m; do
+      [[ -n "$m" ]] && echo "      - \"${m}\""
+    done <<<"${EXPOSE[$svc]}"
+  fi
+  # --gpu: the host's NVIDIA GPU through CDI, by device NAME, on the default runc runtime.
+  # The NVIDIA Container Toolkit's CDI spec injects the device nodes, the driver's user
+  # libraries (CUDA, OptiX, the EGL/GLX vendor libraries) and nvidia-smi; no runtime:
+  # line, no extra capability, no privilege. The image ships only the vendor-neutral
+  # glvnd side.
+  # --containers adds /dev/net/tun for pasta, podman's rootless network.
+  # --kvm adds the host's /dev/kvm; §2e puts the agent in its group (no group_add: gosu and
+  # SSH logins take groups from the container's /etc/group).
+  if [[ -n "${GPU[$svc]:-}${CONTAINERS[$svc]:-}${KVM[$svc]:-}" ]]; then
+    echo "    devices:"
+    [[ -z "${GPU[$svc]:-}" ]] || echo "      - nvidia.com/gpu=all"
+    [[ -z "${CONTAINERS[$svc]:-}" ]] || echo "      - $CONTAINERS_TUN_DEV"
+    [[ -z "${KVM[$svc]:-}" ]] || echo "      - /dev/kvm"
+  fi
+  # Escape hardening (mirrors claude-launch via _common.sh): no-new-privileges
+  # always; drop ALL caps + re-add the minimal set unless CLAUDE_HARDEN_CAPS=0;
+  # add NET_ADMIN when the egress firewall is enabled.
+  echo "    security_opt:"
+  echo "      - no-new-privileges:true"
+  # --containers: the options of containers_run_args (bin/_common.sh), and nothing else.
+  if [[ -n "${CONTAINERS[$svc]:-}" ]]; then
+    echo "      - \"seccomp=${CONTAINERS_SECCOMP//\$/\$\$}\""
+    echo "      - apparmor=unconfined"
+    echo "      - systempaths=unconfined"
+  fi
+  _caps=""
+  if [[ "$CLAUDE_HARDEN_CAPS" =~ ^(1|true|yes|on)$ ]]; then
+    echo "    cap_drop:"
+    echo "      - ALL"
+    _caps="$CLAUDE_MIN_CAPS"
+  fi
+  # `strict` is the fail-CLOSED spelling of lockdown and needs the same capability:
+  # a strict service denied NET_ADMIN could never apply its ruleset, and would
+  # therefore refuse to start on every `up`.
+  [[ "${CLAUDE_EGRESS_LOCKDOWN:-0}" =~ ^(1|true|yes|on|strict)$ ]] && _caps="$_caps NET_ADMIN"
+  if [[ -n "${_caps// }" ]]; then
+    echo "    cap_add:"
+    for c in $_caps; do echo "      - $c"; done
+  fi
+  cat <<EOF
     environment:
       CLAUDE_PROJECT_NAME: "${svc}"
       CLAUDE_MODEL: "${svc_model}"
@@ -1033,68 +1033,68 @@ EOF
       API_TIMEOUT_MS: "\${API_TIMEOUT_MS:-}"
       ${svc_repo_env}
 EOF
-    [[ -n "$branch" ]] && echo "      GIT_REPO_BRANCH: \"${branch}\""
-    if [[ -n "${DEVCMD[$svc]:-}" ]]; then
-        dc="${DEVCMD[$svc]}"
-        dc="${dc//\\/\\\\}"; dc="${dc//\"/\\\"}"; dc="${dc//\$/\$\$}"
-        echo "      CLAUDE_DEV_CMD: \"${dc}\""
-    fi
-    [[ -n "${BROWSER[$svc]:-}" ]] && echo '      CLAUDE_BROWSER: "1"'
-    # The entrypoint's boot probe, the healthcheck and claude-gpu key off this.
-    if [[ -n "${GPU[$svc]:-}" ]]; then
-        echo '      CLAUDE_GPU: "1"'
-        # The guard's thresholds, from the stack's env at `up`; empty means claude-gpu's
-        # own default. Only GPU services carry them, so no other service changes.
-        for gv in CLAUDE_GPU_MIN_FREE_MIB CLAUDE_GPU_MAX_UTIL CLAUDE_GPU_MAX_NVENC CLAUDE_GPU_WAIT; do
-            echo "      ${gv}: \"\${${gv}:-}\""
-        done
-    fi
-    [[ -n "${CONTAINERS[$svc]:-}" ]] && echo '      CLAUDE_CONTAINERS: "1"'
-    [[ -n "${KVM[$svc]:-}" ]] && echo '      CLAUDE_KVM: "1"'
-    # Account names come only from sanitize() (charset [a-z0-9._-]), so no
-    # quoting hazard, unlike CLAUDE_DEV_CMD/MKTS/PLUGINS: no escaping needed.
-    [[ -n "${ACCOUNTS[$svc]:-}" ]] && echo "      CLAUDE_ACCOUNTS: \"${ACCOUNTS[$svc]}\""
-    # Disk-backed TMPDIR. Without it everything temp (pip/uv wheel builds, big archives,
-    # compiler temp files) defaults to /tmp: a 1g tmpfs in RAM, and a big install dies
-    # with ENOSPC while the pool sits mostly empty.
-    echo '      TMPDIR: "/scratch"'
-    # This service's private state: its own claude-state-<svc> volume, mounted below and in
-    # no other service. Apps keep databases, keys and tokens under $CLAUDE_STATE_DIR/<app>,
-    # never in the shared /cache, which every container on the host can read.
-    echo "      CLAUDE_STATE_DIR: \"${STATE_MOUNT}\""
-    # Marketplace/plugin lists: quote and escape \, ", and $ the same way as
-    # CLAUDE_DEV_CMD so compose doesn't interpolate URL fragments like $foo.
-    if [[ -n "${MKTS[$svc]:-}" ]]; then
-        mv="${MKTS[$svc]}"
-        mv="${mv//\\/\\\\}"; mv="${mv//\"/\\\"}"; mv="${mv//\$/\$\$}"
-        echo "      CLAUDE_EXTRA_MARKETPLACES: \"${mv}\""
-    fi
-    if [[ -n "${PLUGINS[$svc]:-}" ]]; then
-        pv="${PLUGINS[$svc]}"
-        pv="${pv//\\/\\\\}"; pv="${pv//\"/\\\"}"; pv="${pv//\$/\$\$}"
-        echo "      CLAUDE_EXTRA_PLUGINS: \"${pv}\""
-    fi
-    if [[ -n "${STARTCMD[$svc]:-}" ]]; then
-        sc="${STARTCMD[$svc]}"
-        sc="${sc//\\/\\\\}"; sc="${sc//\"/\\\"}"; sc="${sc//\$/\$\$}"
-        echo "      CLAUDE_EXTRA_START_CMD: \"${sc}\""
-    fi
-    # Named sessions and --env values: quoted and escaped like CLAUDE_DEV_CMD, so compose
-    # never interpolates a '$' in them.
-    if [[ -n "${SESSIONS[$svc]:-}" ]]; then
-        sv="${SESSIONS[$svc]}"
-        sv="${sv//\\/\\\\}"; sv="${sv//\"/\\\"}"; sv="${sv//\$/\$\$}"
-        echo "      CLAUDE_SESSIONS: \"${sv}\""
-    fi
-    if [[ -n "${ENVS[$svc]:-}" ]]; then
-        while IFS= read -r ekv; do
-            [[ -n "$ekv" ]] || continue
-            ev="${ekv#*=}"
-            ev="${ev//\\/\\\\}"; ev="${ev//\"/\\\"}"; ev="${ev//\$/\$\$}"
-            echo "      ${ekv%%=*}: \"${ev}\""
-        done <<< "${ENVS[$svc]}"
-    fi
-    cat <<EOF
+  [[ -n "$branch" ]] && echo "      GIT_REPO_BRANCH: \"${branch}\""
+  if [[ -n "${DEVCMD[$svc]:-}" ]]; then
+    dc="${DEVCMD[$svc]}"
+    dc="${dc//\\/\\\\}"; dc="${dc//\"/\\\"}"; dc="${dc//\$/\$\$}"
+    echo "      CLAUDE_DEV_CMD: \"${dc}\""
+  fi
+  [[ -n "${BROWSER[$svc]:-}" ]] && echo '      CLAUDE_BROWSER: "1"'
+  # The entrypoint's boot probe, the healthcheck and claude-gpu key off this.
+  if [[ -n "${GPU[$svc]:-}" ]]; then
+    echo '      CLAUDE_GPU: "1"'
+    # The guard's thresholds, from the stack's env at `up`; empty means claude-gpu's
+    # own default. Only GPU services carry them, so no other service changes.
+    for gv in CLAUDE_GPU_MIN_FREE_MIB CLAUDE_GPU_MAX_UTIL CLAUDE_GPU_MAX_NVENC CLAUDE_GPU_WAIT; do
+      echo "      ${gv}: \"\${${gv}:-}\""
+    done
+  fi
+  [[ -n "${CONTAINERS[$svc]:-}" ]] && echo '      CLAUDE_CONTAINERS: "1"'
+  [[ -n "${KVM[$svc]:-}" ]] && echo '      CLAUDE_KVM: "1"'
+  # Account names come only from sanitize() (charset [a-z0-9._-]), so no
+  # quoting hazard, unlike CLAUDE_DEV_CMD/MKTS/PLUGINS: no escaping needed.
+  [[ -n "${ACCOUNTS[$svc]:-}" ]] && echo "      CLAUDE_ACCOUNTS: \"${ACCOUNTS[$svc]}\""
+  # Disk-backed TMPDIR. Without it everything temp (pip/uv wheel builds, big archives,
+  # compiler temp files) defaults to /tmp: a 1g tmpfs in RAM, and a big install dies
+  # with ENOSPC while the pool sits mostly empty.
+  echo '      TMPDIR: "/scratch"'
+  # This service's private state: its own claude-state-<svc> volume, mounted below and in
+  # no other service. Apps keep databases, keys and tokens under $CLAUDE_STATE_DIR/<app>,
+  # never in the shared /cache, which every container on the host can read.
+  echo "      CLAUDE_STATE_DIR: \"${STATE_MOUNT}\""
+  # Marketplace/plugin lists: quote and escape \, ", and $ the same way as
+  # CLAUDE_DEV_CMD so compose doesn't interpolate URL fragments like $foo.
+  if [[ -n "${MKTS[$svc]:-}" ]]; then
+    mv="${MKTS[$svc]}"
+    mv="${mv//\\/\\\\}"; mv="${mv//\"/\\\"}"; mv="${mv//\$/\$\$}"
+    echo "      CLAUDE_EXTRA_MARKETPLACES: \"${mv}\""
+  fi
+  if [[ -n "${PLUGINS[$svc]:-}" ]]; then
+    pv="${PLUGINS[$svc]}"
+    pv="${pv//\\/\\\\}"; pv="${pv//\"/\\\"}"; pv="${pv//\$/\$\$}"
+    echo "      CLAUDE_EXTRA_PLUGINS: \"${pv}\""
+  fi
+  if [[ -n "${STARTCMD[$svc]:-}" ]]; then
+    sc="${STARTCMD[$svc]}"
+    sc="${sc//\\/\\\\}"; sc="${sc//\"/\\\"}"; sc="${sc//\$/\$\$}"
+    echo "      CLAUDE_EXTRA_START_CMD: \"${sc}\""
+  fi
+  # Named sessions and --env values: quoted and escaped like CLAUDE_DEV_CMD, so compose
+  # never interpolates a '$' in them.
+  if [[ -n "${SESSIONS[$svc]:-}" ]]; then
+    sv="${SESSIONS[$svc]}"
+    sv="${sv//\\/\\\\}"; sv="${sv//\"/\\\"}"; sv="${sv//\$/\$\$}"
+    echo "      CLAUDE_SESSIONS: \"${sv}\""
+  fi
+  if [[ -n "${ENVS[$svc]:-}" ]]; then
+    while IFS= read -r ekv; do
+      [[ -n "$ekv" ]] || continue
+      ev="${ekv#*=}"
+      ev="${ev//\\/\\\\}"; ev="${ev//\"/\\\"}"; ev="${ev//\$/\$\$}"
+      echo "      ${ekv%%=*}: \"${ev}\""
+    done <<< "${ENVS[$svc]}"
+  fi
+  cat <<EOF
       GIT_AUTHOR_NAME: "${GH_NAME}"
       GIT_AUTHOR_EMAIL: "${GH_MAIL}"
       GIT_COMMITTER_NAME: "${GH_NAME}"
@@ -1107,37 +1107,37 @@ EOF
       - $(state_volume "$svc"):${STATE_MOUNT}${CACHE_NAME:+
       - claude-cache:/cache}
 EOF
-    [[ -z "${CONTAINERS[$svc]:-}" ]] || echo "      - $(containers_volume "$svc"):${CONTAINERS_STORE}"
-    # Extra foreign volumes (--mount): another stack's workspace, usually :ro.
-    # Emitted INSIDE the volumes list, before the key binds.
-    if [[ -n "${MOUNTS[$svc]:-}" ]]; then
-        while IFS= read -r m; do
-            [[ -n "$m" ]] || continue
-            printf '      - %s\n' "$m"
-        done <<< "${MOUNTS[$svc]}"
-    fi
-    cat <<EOF
+  [[ -z "${CONTAINERS[$svc]:-}" ]] || echo "      - $(containers_volume "$svc"):${CONTAINERS_STORE}"
+  # Extra foreign volumes (--mount): another stack's workspace, usually :ro.
+  # Emitted INSIDE the volumes list, before the key binds.
+  if [[ -n "${MOUNTS[$svc]:-}" ]]; then
+    while IFS= read -r m; do
+      [[ -n "$m" ]] || continue
+      printf '      - %s\n' "$m"
+    done <<< "${MOUNTS[$svc]}"
+  fi
+  cat <<EOF
       - ${AK}:/etc/claude/authorized_keys:ro
       - ${GK}:/etc/claude/git-key:ro
 EOF
-    cat <<EOF
+  cat <<EOF
     labels:
       claude.managed: "1"
       claude.project: "${svc}"
       claude.ssh_port: "${port}"
       claude.repo: "${svc_repo_label}"
 EOF
-    # --extra-network: the service joins those external networks AND keeps `default` (the
-    # stack's own network, or --network's), which a networks: list would otherwise replace.
-    if [[ -n "${XNETS[$svc]:-}" ]]; then
-        printf '    networks:\n      - default\n'
-        # Quoted: YAML reads a name like 123 or true as a number or a boolean.
-        while IFS= read -r xn; do printf '      - "%s"\n' "$xn"; done <<< "${XNETS[$svc]}"
-    fi
-    # Non-active repos: defined but behind a profile, so `up -d` skips them.
-    if [[ $HAVE_ACTIVE -eq 1 && -z "${ACTIVE[$svc]:-}" ]]; then
-        printf '    profiles:\n      - %s\n' "$DORMANT_PROFILE"
-    fi
+  # --extra-network: the service joins those external networks AND keeps `default` (the
+  # stack's own network, or --network's), which a networks: list would otherwise replace.
+  if [[ -n "${XNETS[$svc]:-}" ]]; then
+    printf '    networks:\n      - default\n'
+    # Quoted: YAML reads a name like 123 or true as a number or a boolean.
+    while IFS= read -r xn; do printf '      - "%s"\n' "$xn"; done <<< "${XNETS[$svc]}"
+  fi
+  # Non-active repos: defined but behind a profile, so `up -d` skips them.
+  if [[ $HAVE_ACTIVE -eq 1 && -z "${ACTIVE[$svc]:-}" ]]; then
+    printf '    profiles:\n      - %s\n' "$DORMANT_PROFILE"
+  fi
 done
 
 # top-level volumes.
@@ -1164,7 +1164,7 @@ EOF
 # stacks, external for the same reason claude-auth is: a `down -v` on one
 # stack must never delete a credential another stack rotates through.
 for avol in "${!ACCOUNT_VOLS[@]}"; do
-    printf '  %s:\n    name: %s\n    external: true\n' "$avol" "$avol"
+  printf '  %s:\n    name: %s\n    external: true\n' "$avol" "$avol"
 done
 # Shared tool cache: every service mounts it at /cache, so a mise/cargo/go/
 # npm/uv install by one is a hit for the rest. It defaults to ONE name (claude-cache)
@@ -1173,39 +1173,39 @@ done
 # from under every other stack. Docker still seeds an empty external volume from the
 # image's /cache on first mount, so `docker volume create` + `up` behaves as before.
 if [[ -n "$CACHE_NAME" ]]; then
-    printf '  claude-cache:\n    name: %s\n    external: true\n' "$CACHE_NAME"
+  printf '  claude-cache:\n    name: %s\n    external: true\n' "$CACHE_NAME"
 fi
 declare -A OWNED_VOLS=([${AUTH_VOLUME}]=1 [${SSHKEYS_VOLUME}]=1)
 [[ -n "$CACHE_NAME" ]] && OWNED_VOLS[$CACHE_NAME]=1
 for row in "${FINAL[@]}"; do
-    IFS=$'\t' read -r svc _ _ <<<"$row"
-    printf '  claude-config-%s:\n    name: claude-config-%s\n' "$svc" "$svc"
-    printf '  claude-ws-%s:\n    name: claude-ws-%s\n' "$svc" "$svc"
-    # Private state: owned by this stack like the config and workspace volumes (so `down -v`
-    # deletes it with them), and mounted only by its own service above.
-    printf '  %s:\n    name: %s\n' "$(state_volume "$svc")" "$(state_volume "$svc")"
-    OWNED_VOLS["claude-config-$svc"]=1
-    OWNED_VOLS["claude-ws-$svc"]=1
-    OWNED_VOLS["$(state_volume "$svc")"]=1
-    # A --containers service's image store, owned like its workspace.
-    if [[ -n "${CONTAINERS[$svc]:-}" ]]; then
-        printf '  %s:\n    name: %s\n' "$(containers_volume "$svc")" "$(containers_volume "$svc")"
-        OWNED_VOLS["$(containers_volume "$svc")"]=1
-    fi
-    # Browser and GPU services use a RAM tmpfs for /scratch (BROWSER_/GPU_SCRATCH_TMPFS), so
-    # there is no disk scratch volume to declare/own. Other build-repos keep the volume.
-    if [[ -z "${BROWSER[$svc]:-}" && -z "${GPU[$svc]:-}" ]]; then
-        printf '  claude-scratch-%s:\n    name: claude-scratch-%s\n' "$svc" "$svc"
-        OWNED_VOLS["claude-scratch-$svc"]=1
-    fi
+  IFS=$'\t' read -r svc _ _ <<<"$row"
+  printf '  claude-config-%s:\n    name: claude-config-%s\n' "$svc" "$svc"
+  printf '  claude-ws-%s:\n    name: claude-ws-%s\n' "$svc" "$svc"
+  # Private state: owned by this stack like the config and workspace volumes (so `down -v`
+  # deletes it with them), and mounted only by its own service above.
+  printf '  %s:\n    name: %s\n' "$(state_volume "$svc")" "$(state_volume "$svc")"
+  OWNED_VOLS["claude-config-$svc"]=1
+  OWNED_VOLS["claude-ws-$svc"]=1
+  OWNED_VOLS["$(state_volume "$svc")"]=1
+  # A --containers service's image store, owned like its workspace.
+  if [[ -n "${CONTAINERS[$svc]:-}" ]]; then
+    printf '  %s:\n    name: %s\n' "$(containers_volume "$svc")" "$(containers_volume "$svc")"
+    OWNED_VOLS["$(containers_volume "$svc")"]=1
+  fi
+  # Browser and GPU services use a RAM tmpfs for /scratch (BROWSER_/GPU_SCRATCH_TMPFS), so
+  # there is no disk scratch volume to declare/own. Other build-repos keep the volume.
+  if [[ -z "${BROWSER[$svc]:-}" && -z "${GPU[$svc]:-}" ]]; then
+    printf '  claude-scratch-%s:\n    name: claude-scratch-%s\n' "$svc" "$svc"
+    OWNED_VOLS["claude-scratch-$svc"]=1
+  fi
 done
 
 # --mount volumes belong to ANOTHER stack: declare them external so `up` fails
 # fast when one is missing and `down -v` here can never delete them.
 for mvol in "${!MOUNT_VOLS[@]}"; do
-    [[ -z "${OWNED_VOLS[$mvol]:-}" ]] \
-        || die "--mount volume '$mvol' is already managed by this stack: mount a volume from a DIFFERENT stack"
-    printf '  %s:\n    name: %s\n    external: true\n' "$mvol" "$mvol"
+  [[ -z "${OWNED_VOLS[$mvol]:-}" ]] \
+    || die "--mount volume '$mvol' is already managed by this stack: mount a volume from a DIFFERENT stack"
+  printf '  %s:\n    name: %s\n    external: true\n' "$mvol" "$mvol"
 done
 
 # Shared external network: point this stack's default network at a pre-existing
@@ -1214,64 +1214,64 @@ done
 # ZERO extra networks: critical where the daemon's address pool is nearly full.
 # Create it once (docker network create ${NETWORK}) before `up`.
 if [[ -n "$NETWORK" || ${#XNET_NAMES[@]} -gt 0 ]]; then
-    printf '\nnetworks:\n'
+  printf '\nnetworks:\n'
 fi
 if [[ -n "$NETWORK" ]]; then
-    printf '  default:\n    name: %s\n    external: true\n' "$NETWORK"
+  printf '  default:\n    name: %s\n    external: true\n' "$NETWORK"
 fi
 # --extra-network: another stack's (or a service's) network, joined by name and never
 # created or deleted here; `up` fails fast when it does not exist.
 while IFS= read -r xn; do
-    if [[ -n "$xn" ]]; then printf '  "%s":\n    name: "%s"\n    external: true\n' "$xn" "$xn"; fi
+  if [[ -n "$xn" ]]; then printf '  "%s":\n    name: "%s"\n    external: true\n' "$xn" "$xn"; fi
 done < <(printf '%s\n' "${!XNET_NAMES[@]}" | sort)
 } > "$TMP"
 
 mv -f "$TMP" "$OUT"
 if [[ $HAVE_ACTIVE -eq 1 ]]; then
-    n_active=0
-    for r in "${FINAL[@]}"; do
-        IFS=$'\t' read -r s _ _ <<<"$r"
-        [[ -n "${ACTIVE[$s]:-}" ]] && n_active=$((n_active+1))
-    done
+  n_active=0
+  for r in "${FINAL[@]}"; do
+    IFS=$'\t' read -r s _ _ <<<"$r"
+    [[ -n "${ACTIVE[$s]:-}" ]] && n_active=$((n_active+1))
+  done
 else
-    n_active=${#FINAL[@]}
+  n_active=${#FINAL[@]}
 fi
 ok "Wrote $OUT  (${#FINAL[@]} services, ${n_active} start by default)"
 [[ -n "${CLAUDE_ENV_FILE:-}" ]] && info "env layered from: $CLAUDE_ENV_FILE (on top of the base .env)"
 for r in "${FINAL[@]}"; do
-    IFS=$'\t' read -r s nm _ <<<"$r"
-    [[ -n "${GROUP_LABEL[$s]:-}" ]] && nm="group(${GROUP_LABEL[$s]})"
-    if [[ $HAVE_ACTIVE -eq 1 && -z "${ACTIVE[$s]:-}" ]]; then mark="dormant (${DORMANT_PROFILE})"; else mark="ACTIVE"; fi
-    extra=""
-    [[ -n "${EXPOSE[$s]:-}" ]] && extra=" +ports $(echo "${EXPOSE[$s]}" | tr '\n' ',' | sed 's/,$//')"
-    [[ -n "${DEVCMD[$s]:-}" ]] && extra="$extra +dev"
-    [[ -n "${CPU[$s]:-}" || -n "${MEM[$s]:-}" ]] && extra="$extra +res(${CPU[$s]:-$CLAUDE_CPU_LIMIT}cpu/${MEM[$s]:-$CLAUDE_MEM_LIMIT})"
-    [[ -n "${BROWSER[$s]:-}" ]] && extra="$extra +browser"
-    [[ -n "${GPU[$s]:-}" ]] && extra="$extra +gpu"
-    [[ -n "${CONTAINERS[$s]:-}" ]] && extra="$extra +containers"
-    [[ -n "${KVM[$s]:-}" ]] && extra="$extra +kvm"
-    [[ -v "MODEL[$s]" ]] && extra="$extra +model(${MODEL[$s]:-container default})"
-    if [[ -n "${MKTS[$s]:-}" ]]; then
-        n_mkts="$(awk -F, '{print NF}' <<<"${MKTS[$s]}")"
-        extra="$extra +mkts($n_mkts)"
-    fi
-    if [[ -n "${PLUGINS[$s]:-}" ]]; then
-        n_plugs="$(awk -F, '{print NF}' <<<"${PLUGINS[$s]}")"
-        extra="$extra +plugins($n_plugs)"
-    fi
-    [[ -n "${STARTCMD[$s]:-}" ]] && extra="$extra +start-cmd"
-    [[ -n "${PIDS[$s]:-}" ]] && extra="$extra +pids(${PIDS[$s]})"
-    [[ -n "${SCRATCH[$s]:-}" ]] && extra="$extra +scratch(${SCRATCH[$s]})"
-    [[ -n "${XNETS[$s]:-}" ]] && extra="$extra +networks($(paste -sd, - <<<"${XNETS[$s]}"))"
-    if [[ -n "${ACCOUNTS[$s]:-}" ]]; then
-        n_accts="$(awk -F, '{print NF}' <<<"${ACCOUNTS[$s]}")"
-        extra="$extra +accounts($n_accts)"
-    fi
-    if [[ -n "${SESSIONS[$s]:-}" ]]; then
-        extra="$extra +sessions($(tr ';' '\n' <<<"${SESSIONS[$s]}" | awk 'NF{print $1}' | paste -sd, -))"
-    fi
-    [[ -n "${ENVS[$s]:-}" ]] && extra="$extra +env($(grep -c . <<<"${ENVS[$s]}"))"
-    printf '   %-22s -> claude-%-20s ssh :%-5s %s%s\n' "$nm" "$s" "${SVCPORT[$s]}" "$mark" "$extra"
+  IFS=$'\t' read -r s nm _ <<<"$r"
+  [[ -n "${GROUP_LABEL[$s]:-}" ]] && nm="group(${GROUP_LABEL[$s]})"
+  if [[ $HAVE_ACTIVE -eq 1 && -z "${ACTIVE[$s]:-}" ]]; then mark="dormant (${DORMANT_PROFILE})"; else mark="ACTIVE"; fi
+  extra=""
+  [[ -n "${EXPOSE[$s]:-}" ]] && extra=" +ports $(echo "${EXPOSE[$s]}" | tr '\n' ',' | sed 's/,$//')"
+  [[ -n "${DEVCMD[$s]:-}" ]] && extra="$extra +dev"
+  [[ -n "${CPU[$s]:-}" || -n "${MEM[$s]:-}" ]] && extra="$extra +res(${CPU[$s]:-$CLAUDE_CPU_LIMIT}cpu/${MEM[$s]:-$CLAUDE_MEM_LIMIT})"
+  [[ -n "${BROWSER[$s]:-}" ]] && extra="$extra +browser"
+  [[ -n "${GPU[$s]:-}" ]] && extra="$extra +gpu"
+  [[ -n "${CONTAINERS[$s]:-}" ]] && extra="$extra +containers"
+  [[ -n "${KVM[$s]:-}" ]] && extra="$extra +kvm"
+  [[ -v "MODEL[$s]" ]] && extra="$extra +model(${MODEL[$s]:-container default})"
+  if [[ -n "${MKTS[$s]:-}" ]]; then
+    n_mkts="$(awk -F, '{print NF}' <<<"${MKTS[$s]}")"
+    extra="$extra +mkts($n_mkts)"
+  fi
+  if [[ -n "${PLUGINS[$s]:-}" ]]; then
+    n_plugs="$(awk -F, '{print NF}' <<<"${PLUGINS[$s]}")"
+    extra="$extra +plugins($n_plugs)"
+  fi
+  [[ -n "${STARTCMD[$s]:-}" ]] && extra="$extra +start-cmd"
+  [[ -n "${PIDS[$s]:-}" ]] && extra="$extra +pids(${PIDS[$s]})"
+  [[ -n "${SCRATCH[$s]:-}" ]] && extra="$extra +scratch(${SCRATCH[$s]})"
+  [[ -n "${XNETS[$s]:-}" ]] && extra="$extra +networks($(paste -sd, - <<<"${XNETS[$s]}"))"
+  if [[ -n "${ACCOUNTS[$s]:-}" ]]; then
+    n_accts="$(awk -F, '{print NF}' <<<"${ACCOUNTS[$s]}")"
+    extra="$extra +accounts($n_accts)"
+  fi
+  if [[ -n "${SESSIONS[$s]:-}" ]]; then
+    extra="$extra +sessions($(tr ';' '\n' <<<"${SESSIONS[$s]}" | awk 'NF{print $1}' | paste -sd, -))"
+  fi
+  [[ -n "${ENVS[$s]:-}" ]] && extra="$extra +env($(grep -c . <<<"${ENVS[$s]}"))"
+  printf '   %-22s -> claude-%-20s ssh :%-5s %s%s\n' "$nm" "$s" "${SVCPORT[$s]}" "$mark" "$extra"
 done
 
 echo
@@ -1282,37 +1282,37 @@ warn_fleet_key_overlap "$GK" "$AK"
 docker image inspect "$CLAUDE_IMAGE" >/dev/null 2>&1 || warn "image $CLAUDE_IMAGE not built yet: run 'make build'"
 # Warn if --browser was used but the browser image isn't built/labeled.
 if (( ${#BROWSER[@]} > 0 )); then
-    img_browser="$(docker image inspect -f '{{ index .Config.Labels "claude.browser" }}' "$BROWSER_IMAGE" 2>/dev/null || true)"
-    [[ "$img_browser" == "1" ]] || warn "image $BROWSER_IMAGE was not built with WITH_BROWSER=1: run 'make build-browser' before 'up' (--browser services won't get the chrome-devtools MCP otherwise)"
+  img_browser="$(docker image inspect -f '{{ index .Config.Labels "claude.browser" }}' "$BROWSER_IMAGE" 2>/dev/null || true)"
+  [[ "$img_browser" == "1" ]] || warn "image $BROWSER_IMAGE was not built with WITH_BROWSER=1: run 'make build-browser' before 'up' (--browser services won't get the chrome-devtools MCP otherwise)"
 fi
 # --gpu needs the host's CDI spec at `up` time: Docker refuses to create a container whose
 # CDI device it cannot resolve. Say so now rather than at `up`.
 if (( ${#GPU[@]} > 0 )); then
-    cdi="$(docker info --format '{{range .DiscoveredDevices}}{{.ID}} {{end}}' 2>/dev/null || true)"
-    [[ " $cdi " == *" nvidia.com/gpu=all "* ]] \
-        || warn "Docker lists no CDI device nvidia.com/gpu=all: --gpu services will fail to start until the NVIDIA Container Toolkit's CDI spec exists (nvidia-ctk cdi generate --output=/var/run/cdi/nvidia.yaml, or its refresh unit)"
+  cdi="$(docker info --format '{{range .DiscoveredDevices}}{{.ID}} {{end}}' 2>/dev/null || true)"
+  [[ " $cdi " == *" nvidia.com/gpu=all "* ]] \
+    || warn "Docker lists no CDI device nvidia.com/gpu=all: --gpu services will fail to start until the NVIDIA Container Toolkit's CDI spec exists (nvidia-ctk cdi generate --output=/var/run/cdi/nvidia.yaml, or its refresh unit)"
 fi
 
 # --containers needs the host to allow it at `up` time: say so now.
 if (( ${#CONTAINERS[@]} > 0 )); then
-    containers_problem="$(containers_host_problem)"
-    [[ -z "$containers_problem" ]] || warn "--containers services will not run containers until this is fixed: $containers_problem"
+  containers_problem="$(containers_host_problem)"
+  [[ -z "$containers_problem" ]] || warn "--containers services will not run containers until this is fixed: $containers_problem"
 fi
 
 # --kvm needs the host's /dev/kvm at `up` time: say so now. CLAUDE_KVM_DEV is a test seam for
 # this check only; the service always gets /dev/kvm.
 if (( ${#KVM[@]} > 0 )) && [[ ! -c "${CLAUDE_KVM_DEV:-/dev/kvm}" ]]; then
-    warn "this host has no /dev/kvm: --kvm services will fail to start until it exists (KVM enabled in the BIOS, the kvm_intel or kvm_amd module loaded)"
+  warn "this host has no /dev/kvm: --kvm services will fail to start until it exists (KVM enabled in the BIOS, the kvm_intel or kvm_amd module loaded)"
 fi
 
 docker volume inspect "$AUTH_VOLUME" >/dev/null 2>&1 || warn "auth volume '$AUTH_VOLUME' missing: run 'make login'"
 for avol in "${!ACCOUNT_VOLS[@]}"; do
-    docker volume inspect "$avol" >/dev/null 2>&1 \
-        || warn "account volume '$avol' missing: run 'claude-account-login ${avol#claude-auth-}' before 'up'"
+  docker volume inspect "$avol" >/dev/null 2>&1 \
+    || warn "account volume '$avol' missing: run 'claude-account-login ${avol#claude-auth-}' before 'up'"
 done
 # The shared volumes are external now, so a missing one is a hard 'up' failure.
 for v in $SHARED_VOL_LIST; do
-    docker volume inspect "$v" >/dev/null 2>&1 \
-        || warn "shared volume '$v' missing: run 'docker volume create $v' before 'up' (it's external; empty is fine, it self-seeds)"
+  docker volume inspect "$v" >/dev/null 2>&1 \
+    || warn "shared volume '$v' missing: run 'docker volume create $v' before 'up' (it's external; empty is fine, it self-seeds)"
 done
 info "Validate:  docker compose -f $OUT config >/dev/null && echo OK"

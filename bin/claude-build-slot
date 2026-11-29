@@ -27,8 +27,8 @@ set -uo pipefail
 POLL="${CLAUDE_BUILD_SLOT_POLL:-2}"
 DIR="${CLAUDE_BUILD_SLOT_DIR:-}"
 if [[ -z "$DIR" ]]; then
-    if [[ -n "${CLAUDE_STATE_DIR:-}" ]]; then DIR="$CLAUDE_STATE_DIR/build-slots"
-    else DIR="${TMPDIR:-/tmp}/claude-build-slots"; fi
+  if [[ -n "${CLAUDE_STATE_DIR:-}" ]]; then DIR="$CLAUDE_STATE_DIR/build-slots"
+  else DIR="${TMPDIR:-/tmp}/claude-build-slots"; fi
 fi
 
 say()   { echo "claude-build-slot: $*" >&2; }
@@ -38,10 +38,10 @@ int()   { [[ "$1" =~ ^[0-9]+$ ]]; }
 
 # dur <seconds>: 45s, 3m12s, 1h02m
 dur() {
-    local s=$1
-    if (( s >= 3600 )); then printf '%dh%02dm' $((s / 3600)) $((s % 3600 / 60))
-    elif (( s >= 60 )); then printf '%dm%02ds' $((s / 60)) $((s % 60))
-    else printf '%ds' "$s"; fi
+  local s=$1
+  if (( s >= 3600 )); then printf '%dh%02dm' $((s / 3600)) $((s % 3600 / 60))
+  elif (( s >= 60 )); then printf '%dm%02ds' $((s / 60)) $((s % 60))
+  else printf '%ds' "$s"; fi
 }
 
 [[ "$POLL" =~ ^[0-9]+(\.[0-9]+)?$ ]] || die "CLAUDE_BUILD_SLOT_POLL must be seconds, not '$POLL'"
@@ -52,31 +52,31 @@ case "$DIR/" in /cache/*) die "CLAUDE_BUILD_SLOT_DIR is under /cache, which othe
 # each try, so all of them agree. A bad file is named once per call and ignored, never fatal.
 SLOTS="" FROM="" WARNED=""
 count() {
-    local f="$DIR/slots" c=""
-    if [[ -e "$f" ]]; then
-        read -r -d '' c 2>/dev/null <"$f"
-        c="${c#"${c%%[![:space:]]*}"}"; c="${c%"${c##*[![:space:]]}"}"
-        if int "$c"; then SLOTS=$((10#$c)) FROM=file; return 0; fi
-        [[ -n "$WARNED" ]] || say "ignoring $f ('${c:0:20}'): not a whole number"
-        WARNED=1
-    fi
-    if [[ -n "${CLAUDE_BUILD_SLOTS:-}" ]]; then
-        int "$CLAUDE_BUILD_SLOTS" || die "CLAUDE_BUILD_SLOTS must be a whole number (0 turns waiting off), not '$CLAUDE_BUILD_SLOTS'"
-        SLOTS=$((10#$CLAUDE_BUILD_SLOTS)) FROM=env
-    else
-        SLOTS=2 FROM=default
-    fi
+  local f="$DIR/slots" c=""
+  if [[ -e "$f" ]]; then
+    read -r -d '' c 2>/dev/null <"$f"
+    c="${c#"${c%%[![:space:]]*}"}"; c="${c%"${c##*[![:space:]]}"}"
+    if int "$c"; then SLOTS=$((10#$c)) FROM=file; return 0; fi
+    [[ -n "$WARNED" ]] || say "ignoring $f ('${c:0:20}'): not a whole number"
+    WARNED=1
+  fi
+  if [[ -n "${CLAUDE_BUILD_SLOTS:-}" ]]; then
+    int "$CLAUDE_BUILD_SLOTS" || die "CLAUDE_BUILD_SLOTS must be a whole number (0 turns waiting off), not '$CLAUDE_BUILD_SLOTS'"
+    SLOTS=$((10#$CLAUDE_BUILD_SLOTS)) FROM=env
+  else
+    SLOTS=2 FROM=default
+  fi
 }
 count
 
 # holder <n>: true when slot n is held right now (its lock is taken), whatever its info says.
 holder() {
-    local f="$DIR/slot.$1" fd
-    [[ -e "$f" ]] || return 1
-    exec {fd}>>"$f" || return 1
-    if flock -n "$fd"; then exec {fd}>&-; return 1; fi
-    exec {fd}>&-
-    return 0
+  local f="$DIR/slot.$1" fd
+  [[ -e "$f" ]] || return 1
+  exec {fd}>>"$f" || return 1
+  if flock -n "$fd"; then exec {fd}>&-; return 1; fi
+  exec {fd}>&-
+  return 0
 }
 
 # info <n>: "pid since label" of slot n's holder, or nothing.
@@ -85,85 +85,85 @@ info() { [[ -r "$DIR/slot.$1.info" ]] && head -n1 "$DIR/slot.$1.info"; }
 # started <pid>: the process's start time in clock ticks (/proc/<pid>/stat field 22), which
 # tells a live waiter from a new process that reused a dead one's pid.
 started() {
-    local s
-    s="$(cat "/proc/$1/stat" 2>/dev/null)" || return 1
-    s="${s##*) }"
-    read -ra s <<<"$s"
-    echo "${s[19]}"
+  local s
+  s="$(cat "/proc/$1/stat" 2>/dev/null)" || return 1
+  s="${s##*) }"
+  read -ra s <<<"$s"
+  echo "${s[19]}"
 }
 
 # waiters: "since pid label" of every live waiter, oldest first (since: $EPOCHREALTIME). A
 # waiter file whose process is gone (a SIGKILLed wrapper, its pid maybe reused) is removed.
 waiters() {
-    local f pid since st label
-    for f in "$DIR"/wait.*; do
-        [[ -e "$f" ]] || continue
-        pid="${f##*.}"
-        read -r since st label <"$f" 2>/dev/null || continue
-        if [[ "$(started "$pid")" != "$st" ]]; then rm -f "$f"; continue; fi
-        printf '%s %s %s\n' "$since" "$pid" "$label"
-    done | LC_ALL=C sort -n -k1,1 -k2,2
+  local f pid since st label
+  for f in "$DIR"/wait.*; do
+    [[ -e "$f" ]] || continue
+    pid="${f##*.}"
+    read -r since st label <"$f" 2>/dev/null || continue
+    if [[ "$(started "$pid")" != "$st" ]]; then rm -f "$f"; continue; fi
+    printf '%s %s %s\n' "$since" "$pid" "$label"
+  done | LC_ALL=C sort -n -k1,1 -k2,2
 }
 
 # beyond: the n >= SLOTS of every slot.<n> file, in order (held ones were taken at a higher count).
 beyond() {
-    local f n
-    for f in "$DIR"/slot.*; do
-        n="${f##*/slot.}"
-        int "$n" && (( 10#$n >= SLOTS )) && echo "$((10#$n))"
-    done | sort -n
+  local f n
+  for f in "$DIR"/slot.*; do
+    n="${f##*/slot.}"
+    int "$n" && (( 10#$n >= SLOTS )) && echo "$((10#$n))"
+  done | sort -n
 }
 
 status() {
-    local n i since pid label now=$EPOCHSECONDS held=0 more
-    if (( SLOTS == 0 )); then
-        if [[ "$FROM" == file ]]; then echo "build slots: off (0 from $DIR/slots, every build runs at once)"
-        else echo "build slots: off (CLAUDE_BUILD_SLOTS=0, every build runs at once)"; fi
-        return 0
+  local n i since pid label now=$EPOCHSECONDS held=0 more
+  if (( SLOTS == 0 )); then
+    if [[ "$FROM" == file ]]; then echo "build slots: off (0 from $DIR/slots, every build runs at once)"
+    else echo "build slots: off (CLAUDE_BUILD_SLOTS=0, every build runs at once)"; fi
+    return 0
+  fi
+  case "$FROM" in
+    file) echo "build slots: $SLOTS in $DIR (from $DIR/slots)" ;;
+    env)  echo "build slots: $SLOTS in $DIR (from CLAUDE_BUILD_SLOTS)" ;;
+    *)    echo "build slots: $SLOTS in $DIR (default)" ;;
+  esac
+  echo "holders:"
+  for n in $(seq 0 $((SLOTS - 1))) $(beyond); do
+    holder "$n" || continue
+    more=""; (( n >= SLOTS )) && more="  (beyond the count)"
+    held=$((held + 1))
+    i="$(info "$n")"
+    if [[ -n "$i" ]]; then
+      read -r pid since label <<<"$i"
+      printf '  slot %d  pid %s  since %s (%s)  %s\n' "$n" "$pid" \
+        "$(date -d "@$since" +%H:%M:%S)" "$(dur $((now - since)))" "$label$more"
+    else
+      printf '  slot %d  (held, no label yet)%s\n' "$n" "$more"
     fi
-    case "$FROM" in
-        file) echo "build slots: $SLOTS in $DIR (from $DIR/slots)" ;;
-        env)  echo "build slots: $SLOTS in $DIR (from CLAUDE_BUILD_SLOTS)" ;;
-        *)    echo "build slots: $SLOTS in $DIR (default)" ;;
-    esac
-    echo "holders:"
-    for n in $(seq 0 $((SLOTS - 1))) $(beyond); do
-        holder "$n" || continue
-        more=""; (( n >= SLOTS )) && more="  (beyond the count)"
-        held=$((held + 1))
-        i="$(info "$n")"
-        if [[ -n "$i" ]]; then
-            read -r pid since label <<<"$i"
-            printf '  slot %d  pid %s  since %s (%s)  %s\n' "$n" "$pid" \
-                "$(date -d "@$since" +%H:%M:%S)" "$(dur $((now - since)))" "$label$more"
-        else
-            printf '  slot %d  (held, no label yet)%s\n' "$n" "$more"
-        fi
-    done
-    (( held )) || echo "  none"
-    echo "waiters:"
-    i="$(waiters)"
-    if [[ -z "$i" ]]; then echo "  none"; return 0; fi
-    while read -r since pid label; do
-        since="${since%.*}"
-        printf '  pid %s  since %s (%s)  %s\n' "$pid" "$(date -d "@$since" +%H:%M:%S)" "$(dur $((now - since)))" "$label"
-    done <<<"$i"
+  done
+  (( held )) || echo "  none"
+  echo "waiters:"
+  i="$(waiters)"
+  if [[ -z "$i" ]]; then echo "  none"; return 0; fi
+  while read -r since pid label; do
+    since="${since%.*}"
+    printf '  pid %s  since %s (%s)  %s\n' "$pid" "$(date -d "@$since" +%H:%M:%S)" "$(dur $((now - since)))" "$label"
+  done <<<"$i"
 }
 
 # --- arguments -----------------------------------------------------------------------------
 LABEL=""
 case "${1:-}" in
-    status) shift; (( $# == 0 )) || die "status takes no arguments"; mkdir -p "$DIR" 2>/dev/null; status; exit 0 ;;
-    -h|--help|help) usage 0 ;;
-    "") usage 64 ;;
+  status) shift; (( $# == 0 )) || die "status takes no arguments"; mkdir -p "$DIR" 2>/dev/null; status; exit 0 ;;
+  -h|--help|help) usage 0 ;;
+  "") usage 64 ;;
 esac
 while (( $# )); do
-    case "$1" in
-        --name) (( $# >= 2 )) || die "--name needs a label"; LABEL="$2"; shift 2 ;;
-        --name=*) LABEL="${1#--name=}"; shift ;;
-        --) shift; break ;;
-        *) die "unknown argument '$1' (usage: claude-build-slot [--name LABEL] -- <command> [args...])" ;;
-    esac
+  case "$1" in
+    --name) (( $# >= 2 )) || die "--name needs a label"; LABEL="$2"; shift 2 ;;
+    --name=*) LABEL="${1#--name=}"; shift ;;
+    --) shift; break ;;
+    *) die "unknown argument '$1' (usage: claude-build-slot [--name LABEL] -- <command> [args...])" ;;
+  esac
 done
 (( $# )) || die "no command after --"
 
@@ -180,38 +180,38 @@ mkdir -p "$DIR" || die "cannot create $DIR"
 # command: a daemon the build leaves behind (Gradle's) must not keep the slot.
 FD="" SLOT="" WAITFILE="$DIR/wait.$$" START=$EPOCHSECONDS WAITED=0 BEHIND=""
 cleanup() {
-    rm -f "$WAITFILE"
-    [[ -n "$SLOT" ]] && rm -f "$DIR/slot.$SLOT.info"
+  rm -f "$WAITFILE"
+  [[ -n "$SLOT" ]] && rm -f "$DIR/slot.$SLOT.info"
 }
 trap cleanup EXIT
 trap 'exit 129' HUP; trap 'exit 130' INT; trap 'exit 143' TERM
 
 try() {
-    local n fd
-    count
-    for (( n = 0; n < SLOTS; n++ )); do
-        exec {fd}>>"$DIR/slot.$n" || continue
-        if flock -n "$fd"; then FD=$fd SLOT=$n; return 0; fi
-        exec {fd}>&-
-    done
-    return 1
+  local n fd
+  count
+  for (( n = 0; n < SLOTS; n++ )); do
+    exec {fd}>>"$DIR/slot.$n" || continue
+    if flock -n "$fd"; then FD=$fd SLOT=$n; return 0; fi
+    exec {fd}>&-
+  done
+  return 1
 }
 
 if [[ -n "$(waiters)" ]] || ! try; then
-    WAITED=1
-    for (( n = 0; n < SLOTS; n++ )); do
-        i="$(info "$n")" && [[ -n "$i" ]] && holder "$n" && BEHIND+="${BEHIND:+, }${i#* * }"
-    done
-    printf '%s %s %s\n' "$EPOCHREALTIME" "$(started $$)" "$LABEL" >"$WAITFILE"
-    while :; do
-        # The count turned 0 while waiting: run at once, as a call that started at 0 does.
-        count
-        if (( SLOTS == 0 )); then rm -f "$WAITFILE"; exec "$@"; fi
-        first="$(waiters | head -n1)"; first="${first#* }"; first="${first%% *}"
-        if [[ -z "$first" || "$first" == "$$" ]] && try; then break; fi
-        sleep "$POLL"
-    done
-    rm -f "$WAITFILE"
+  WAITED=1
+  for (( n = 0; n < SLOTS; n++ )); do
+    i="$(info "$n")" && [[ -n "$i" ]] && holder "$n" && BEHIND+="${BEHIND:+, }${i#* * }"
+  done
+  printf '%s %s %s\n' "$EPOCHREALTIME" "$(started $$)" "$LABEL" >"$WAITFILE"
+  while :; do
+    # The count turned 0 while waiting: run at once, as a call that started at 0 does.
+    count
+    if (( SLOTS == 0 )); then rm -f "$WAITFILE"; exec "$@"; fi
+    first="$(waiters | head -n1)"; first="${first#* }"; first="${first%% *}"
+    if [[ -z "$first" || "$first" == "$$" ]] && try; then break; fi
+    sleep "$POLL"
+  done
+  rm -f "$WAITFILE"
 fi
 printf '%s %s %s\n' "$$" "$EPOCHSECONDS" "$LABEL" >"$DIR/slot.$SLOT.info"
 (( WAITED )) && echo "build slot: waited $(dur $((EPOCHSECONDS - START))) behind ${BEHIND:-another build}" >&2
@@ -230,7 +230,7 @@ trap 'kill -INT "$CHILD" 2>/dev/null' INT
 trap 'kill -TERM "$CHILD" 2>/dev/null' TERM
 [[ -n "$SIG" ]] && kill "-$SIG" "$CHILD" 2>/dev/null
 while :; do
-    wait "$CHILD"; rc=$?
-    kill -0 "$CHILD" 2>/dev/null || break
+  wait "$CHILD"; rc=$?
+  kill -0 "$CHILD" 2>/dev/null || break
 done
 exit "$rc"

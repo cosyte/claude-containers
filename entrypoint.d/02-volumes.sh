@@ -6,8 +6,8 @@ mkdir -p "$AUTH_DIR" "$HOSTKEY_DIR" "$WORKSPACE"
 # root never creates or removes by a name there. (An operator's CLAUDE_CONFIG_DIR outside the
 # agent's home, where the agent cannot make it, root makes: no agent can write where it goes.)
 if ! as_agent mkdir -p "$CLAUDE_CONFIG_DIR" 2>/dev/null; then
-    [[ "$CLAUDE_CONFIG_DIR/" != "$CLAUDE_HOME/"* ]] && mkdir -p "$CLAUDE_CONFIG_DIR" \
-        || die "could not make the config dir $CLAUDE_CONFIG_DIR"
+  [[ "$CLAUDE_CONFIG_DIR/" != "$CLAUDE_HOME/"* ]] && mkdir -p "$CLAUDE_CONFIG_DIR" \
+    || die "could not make the config dir $CLAUDE_CONFIG_DIR"
 fi
 # ~/.ssh is agent-owned and lives in the container layer, so a session can replace it with a
 # symlink that survives a restart. Remove a symlink here (never follow it) before the real

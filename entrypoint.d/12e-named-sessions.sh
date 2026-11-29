@@ -12,7 +12,7 @@
 # running, so a restart or an RC recovery resumes exactly that one, and keeps a Remote
 # Control watchdog beside every named session.
 asclaude /usr/local/bin/claude-sessions boot --no-reconcile \
-    || log "WARNING: claude-sessions boot failed; named sessions may be missing (claude-sessions ls)"
+  || log "WARNING: claude-sessions boot failed; named sessions may be missing (claude-sessions ls)"
 asclaude /usr/local/bin/claude-sessions supervise &
 # shellcheck disable=SC2034  # stopped by shutdown() (§13)
 SESSIONS_PID=$!
@@ -22,4 +22,4 @@ SESSIONS_PID=$!
 # Left behind after an operator drops the command, its session id could name a session this boot
 # gave to something else, whose orphans the reaper would then never end.
 asclaude /usr/local/bin/claude-kit start \
-    || log "WARNING: claude-kit start failed; CLAUDE_EXTRA_START_CMD did not run (claude-kit status)"
+  || log "WARNING: claude-kit start failed; CLAUDE_EXTRA_START_CMD did not run (claude-kit status)"

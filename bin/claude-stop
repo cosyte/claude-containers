@@ -9,8 +9,8 @@ PROJECT="$(sanitize "$1")"
 CN="$(cname "$PROJECT")"
 
 case "$(container_state "$CN")" in
-    absent)  die "no such container: $CN" ;;
-    stopped) info "'$CN' is already stopped." ; exit 0 ;;
+  absent)  die "no such container: $CN" ;;
+  stopped) info "'$CN' is already stopped." ; exit 0 ;;
 esac
 
 info "Stopping '$CN' (timeout ${CLAUDE_STOP_TIMEOUT}s)…"

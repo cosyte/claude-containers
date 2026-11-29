@@ -83,13 +83,13 @@ COOLDOWN_DIR="$CLAUDE_CONFIG_DIR/account-state"
 # code, say) and rotates for no reason: hence anchoring on "you've hit your"/
 # "usage limit reached" rather than a bare "usage limit" substring match.
 usage_state() {
-    local pane
-    pane="$(tmux capture-pane -p -t "$WINDOW" -S -50 2>/dev/null)" || { echo unknown; return; }
-    if grep -qiE "you.ve hit your (session|weekly|opus) limit|claude usage limit reached|you.ve reached your usage limit" <<<"$pane"; then
-        echo limited
-    else
-        echo ok
-    fi
+  local pane
+  pane="$(tmux capture-pane -p -t "$WINDOW" -S -50 2>/dev/null)" || { echo unknown; return; }
+  if grep -qiE "you.ve hit your (session|weekly|opus) limit|claude usage limit reached|you.ve reached your usage limit" <<<"$pane"; then
+    echo limited
+  else
+    echo ok
+  fi
 }
 
 # Best-effort: pull a "resets 3:45pm"/"reset at 23:00" hint out of the
@@ -105,17 +105,17 @@ usage_state() {
 # dropping the day name would compute "today/tomorrow at 12am" when the real
 # reset could be days out, which is worse than the flat fallback, not better.
 reset_seconds_from_pane() {
-    local pane="$1" hint clock target secs
-    hint="$(grep -oiE 'reset[s]?[^0-9]{0,12}([0-9]{1,2}(:[0-9]{2})?[[:space:]]*(am|pm)?)' <<<"$pane" | tail -n1)"
-    [[ -n "$hint" ]] || return 1
-    grep -qiE '\b(mon|tue|wed|thu|fri|sat|sun)' <<<"$hint" && return 1
-    clock="$(grep -oiE '[0-9]{1,2}(:[0-9]{2})?[[:space:]]*(am|pm)?' <<<"$hint" | head -n1)"
-    [[ -n "$clock" ]] || return 1
-    target="$(date -d "$clock" +%s 2>/dev/null)" || return 1
-    secs=$(( target - $(date +%s) ))
-    (( secs <= 0 )) && secs=$(( secs + 86400 ))   # already past today -> tomorrow
-    (( secs > 0 )) || return 1
-    echo "$secs"
+  local pane="$1" hint clock target secs
+  hint="$(grep -oiE 'reset[s]?[^0-9]{0,12}([0-9]{1,2}(:[0-9]{2})?[[:space:]]*(am|pm)?)' <<<"$pane" | tail -n1)"
+  [[ -n "$hint" ]] || return 1
+  grep -qiE '\b(mon|tue|wed|thu|fri|sat|sun)' <<<"$hint" && return 1
+  clock="$(grep -oiE '[0-9]{1,2}(:[0-9]{2})?[[:space:]]*(am|pm)?' <<<"$hint" | head -n1)"
+  [[ -n "$clock" ]] || return 1
+  target="$(date -d "$clock" +%s 2>/dev/null)" || return 1
+  secs=$(( target - $(date +%s) ))
+  (( secs <= 0 )) && secs=$(( secs + 86400 ))   # already past today -> tomorrow
+  (( secs > 0 )) || return 1
+  echo "$secs"
 }
 
 # Stamp <account>'s cooldown ONLY if it isn't already cooling down: called
@@ -124,22 +124,22 @@ reset_seconds_from_pane() {
 # on every tick would push a fallback-window cooldown later forever as long
 # as the pane keeps showing the same stale limit message.
 mark_cooldown_if_new() {
-    local acct="$1"
-    local cd_file="$COOLDOWN_DIR/$acct.cooldown-until" now until_ts=0
-    now="$(date +%s)"
-    [[ -s "$cd_file" ]] && until_ts="$(cat "$cd_file" 2>/dev/null || echo 0)"
-    (( now < until_ts )) && return 0   # already cooling down from an earlier tick
+  local acct="$1"
+  local cd_file="$COOLDOWN_DIR/$acct.cooldown-until" now until_ts=0
+  now="$(date +%s)"
+  [[ -s "$cd_file" ]] && until_ts="$(cat "$cd_file" 2>/dev/null || echo 0)"
+  (( now < until_ts )) && return 0   # already cooling down from an earlier tick
 
-    local pane reset_secs cooldown_secs
-    pane="$(tmux capture-pane -p -t "$WINDOW" -S -50 2>/dev/null)"
-    if reset_secs="$(reset_seconds_from_pane "$pane")"; then
-        cooldown_secs="$reset_secs"
-        say "Account '$acct' hit its usage limit; real reset in ${cooldown_secs}s (parsed from the CLI's own message)."
-    else
-        cooldown_secs="$RESET_WINDOW"
-        say "Account '$acct' hit its usage limit; no reset time found in the message: assuming ${cooldown_secs}s (~5h)."
-    fi
-    echo "$(( now + cooldown_secs ))" > "$cd_file"
+  local pane reset_secs cooldown_secs
+  pane="$(tmux capture-pane -p -t "$WINDOW" -S -50 2>/dev/null)"
+  if reset_secs="$(reset_seconds_from_pane "$pane")"; then
+    cooldown_secs="$reset_secs"
+    say "Account '$acct' hit its usage limit; real reset in ${cooldown_secs}s (parsed from the CLI's own message)."
+  else
+    cooldown_secs="$RESET_WINDOW"
+    say "Account '$acct' hit its usage limit; no reset time found in the message: assuming ${cooldown_secs}s (~5h)."
+  fi
+  echo "$(( now + cooldown_secs ))" > "$cd_file"
 }
 
 # Ordered candidates (round-robin from <current>, cooldown-eligible only,
@@ -149,18 +149,18 @@ mark_cooldown_if_new() {
 # is the actual authority on that; a token-less candidate is skipped after a
 # real rejection, not guessed in advance.
 next_account() {
-    local current="$1" now names=() total idx=0 i n cd_file until_ts
-    IFS=',' read -ra names <<< "$CLAUDE_ACCOUNTS"
-    total=${#names[@]}
-    for i in "${!names[@]}"; do [[ "${names[$i]}" == "$current" ]] && idx=$i; done
-    now="$(date +%s)"
-    for (( i=1; i<=total; i++ )); do
-        n="${names[$(( (idx + i) % total ))]}"
-        cd_file="$COOLDOWN_DIR/$n.cooldown-until"
-        until_ts=0
-        [[ -s "$cd_file" ]] && until_ts="$(cat "$cd_file" 2>/dev/null || echo 0)"
-        (( now >= until_ts )) && echo "$n"
-    done
+  local current="$1" now names=() total idx=0 i n cd_file until_ts
+  IFS=',' read -ra names <<< "$CLAUDE_ACCOUNTS"
+  total=${#names[@]}
+  for i in "${!names[@]}"; do [[ "${names[$i]}" == "$current" ]] && idx=$i; done
+  now="$(date +%s)"
+  for (( i=1; i<=total; i++ )); do
+    n="${names[$(( (idx + i) % total ))]}"
+    cd_file="$COOLDOWN_DIR/$n.cooldown-until"
+    until_ts=0
+    [[ -s "$cd_file" ]] && until_ts="$(cat "$cd_file" 2>/dev/null || echo 0)"
+    (( now >= until_ts )) && echo "$n"
+  done
 }
 
 # Ask entrypoint.sh's root-side account_switch_listener() to publish <name>'s
@@ -168,16 +168,16 @@ next_account() {
 # and record it as the active account. Prints nothing; returns 0 iff the
 # listener confirmed the switch (i.e. the account had a valid token).
 request_account_switch() {
-    local target="$1" req_file="$CLAUDE_CONFIG_DIR/.account-switch-request" done_file="$CLAUDE_CONFIG_DIR/.account-switch-done"
-    rm -f "$done_file"
-    echo "$target" > "$req_file"
-    local i
-    for ((i = 0; i < 20; i++)); do
-        [[ -s "$done_file" ]] && break
-        sleep 0.5
-    done
-    local result; result="$(cat "$done_file" 2>/dev/null)"; rm -f "$done_file"
-    [[ "$result" == "$target" ]]
+  local target="$1" req_file="$CLAUDE_CONFIG_DIR/.account-switch-request" done_file="$CLAUDE_CONFIG_DIR/.account-switch-done"
+  rm -f "$done_file"
+  echo "$target" > "$req_file"
+  local i
+  for ((i = 0; i < 20; i++)); do
+    [[ -s "$done_file" ]] && break
+    sleep 0.5
+  done
+  local result; result="$(cat "$done_file" 2>/dev/null)"; rm -f "$done_file"
+  [[ "$result" == "$target" ]]
 }
 
 # Every session window running now: main plus the named sessions (bin/claude-sessions).
@@ -185,55 +185,55 @@ request_account_switch() {
 # event: whichever session hits it first starts the rotation, and every session that
 # shows the limit is resumed under the new account.
 session_windows() {
-    local names n
-    names="$("$SESSIONS_BIN" names 2>/dev/null)" || names=""
-    [[ -n "$names" ]] || names="${WINDOW#*:}"
-    local wins
-    wins="$(tmux list-windows -t "$SESSION" -F '#{window_name}' 2>/dev/null)" || return 0
-    for n in $names; do
-        grep -qxF -- "$n" <<<"$wins" && echo "$n"
-    done
-    return 0
+  local names n
+  names="$("$SESSIONS_BIN" names 2>/dev/null)" || names=""
+  [[ -n "$names" ]] || names="${WINDOW#*:}"
+  local wins
+  wins="$(tmux list-windows -t "$SESSION" -F '#{window_name}' 2>/dev/null)" || return 0
+  for n in $names; do
+    grep -qxF -- "$n" <<<"$wins" && echo "$n"
+  done
+  return 0
 }
 
 limited_windows() {  # the session windows showing a usage-limit message now
-    local w keep="$WINDOW"
-    for w in $(session_windows); do
-        WINDOW="$SESSION:$w"
-        [[ "$(usage_state)" == limited ]] && echo "$w"
-    done
-    WINDOW="$keep"
-    return 0
+  local w keep="$WINDOW"
+  for w in $(session_windows); do
+    WINDOW="$SESSION:$w"
+    [[ "$(usage_state)" == limited ]] && echo "$w"
+  done
+  WINDOW="$keep"
+  return 0
 }
 
 # Respawn each named window so it resumes its own conversation (under whatever account is
 # active now). Each window has its own respawn lock, shared with its RC watchdog.
 declare -A RESPAWNED_AT=()
 respawn_windows() {  # respawn_windows <window>...
-    local w sid rc=0 keep_window="$WINDOW" keep_log="$LOG" keep_lock="$RESPAWN_LOCK_DIR" base
-    base="${CLAUDE_RC_DEBUG_LOG-/tmp/claude-rc-debug.log}"
-    for w in "$@"; do
-        WINDOW="$SESSION:$w"
-        sid="$("$SESSION_ID_BIN" "$WINDOW" 2>/dev/null)" || sid=""
-        if [[ "$w" == main ]]; then
-            RESPAWN_CMD="$SESSION_BIN ${sid:+--resume $sid}"
-            RESPAWN_LOCK_DIR="$keep_lock"; LOG="$keep_log"
-        else
-            RESPAWN_CMD="$SESSION_BIN --session $w ${sid:+--resume $sid}"
-            RESPAWN_LOCK_DIR="/tmp/claude-respawn-$w.lock"; LOG="${base:+${base%.log}-$w.log}"
-        fi
-        [[ -n "$sid" ]] || RESPAWN_CMD+="--continue"
-        if with_respawn_lock _kill_and_respawn_pane; then
-            RESPAWNED_AT[$w]="$(date +%s)"
-            say "Session '$w' respawned${sid:+ (conversation $sid)}."
-            dismiss_resume_menu
-        else
-            say "WARNING: could not respawn session '$w' (lock busy, or 'tmux respawn-pane' failed)."
-            rc=1
-        fi
-    done
-    WINDOW="$keep_window"; LOG="$keep_log"; RESPAWN_LOCK_DIR="$keep_lock"
-    return $rc
+  local w sid rc=0 keep_window="$WINDOW" keep_log="$LOG" keep_lock="$RESPAWN_LOCK_DIR" base
+  base="${CLAUDE_RC_DEBUG_LOG-/tmp/claude-rc-debug.log}"
+  for w in "$@"; do
+    WINDOW="$SESSION:$w"
+    sid="$("$SESSION_ID_BIN" "$WINDOW" 2>/dev/null)" || sid=""
+    if [[ "$w" == main ]]; then
+      RESPAWN_CMD="$SESSION_BIN ${sid:+--resume $sid}"
+      RESPAWN_LOCK_DIR="$keep_lock"; LOG="$keep_log"
+    else
+      RESPAWN_CMD="$SESSION_BIN --session $w ${sid:+--resume $sid}"
+      RESPAWN_LOCK_DIR="/tmp/claude-respawn-$w.lock"; LOG="${base:+${base%.log}-$w.log}"
+    fi
+    [[ -n "$sid" ]] || RESPAWN_CMD+="--continue"
+    if with_respawn_lock _kill_and_respawn_pane; then
+      RESPAWNED_AT[$w]="$(date +%s)"
+      say "Session '$w' respawned${sid:+ (conversation $sid)}."
+      dismiss_resume_menu
+    else
+      say "WARNING: could not respawn session '$w' (lock busy, or 'tmux respawn-pane' failed)."
+      rc=1
+    fi
+  done
+  WINDOW="$keep_window"; LOG="$keep_log"; RESPAWN_LOCK_DIR="$keep_lock"
+  return $rc
 }
 
 # An account switch in progress: an operator's (claude-sessions account --use) or a new login in
@@ -251,109 +251,109 @@ switch_in_progress() { [[ -s "${CLAUDE_SESSIONS_SWITCH_FILE:-$CLAUDE_CONFIG_DIR/
 # cycle, and the next candidate is tried within the same pass. Then every limited
 # session is resumed under the new account.
 rotate_account() {  # rotate_account <current-account> <limited window>...
-    local current="$1" target candidates keep="$WINDOW"
-    shift
-    WINDOW="$SESSION:$1"
+  local current="$1" target candidates keep="$WINDOW"
+  shift
+  WINDOW="$SESSION:$1"
 
-    mark_cooldown_if_new "$current"
+  mark_cooldown_if_new "$current"
 
-    candidates="$(next_account "$current")"
-    [[ -n "$candidates" ]] || { say "No account eligible yet (all cooling down), will retry."; WINDOW="$keep"; return 1; }
+  candidates="$(next_account "$current")"
+  [[ -n "$candidates" ]] || { say "No account eligible yet (all cooling down), will retry."; WINDOW="$keep"; return 1; }
 
-    say "Waiting for the pane to go idle before rotating…"
-    while ! pane_idle; do
-        [[ "$(usage_state)" == limited ]] || { say "Recovered before rotation, standing down."; WINDOW="$keep"; return 0; }
-    done
+  say "Waiting for the pane to go idle before rotating…"
+  while ! pane_idle; do
     [[ "$(usage_state)" == limited ]] || { say "Recovered before rotation, standing down."; WINDOW="$keep"; return 0; }
-    WINDOW="$keep"
-    # The account may have been switched while this waited (an operator's --use): leave it.
-    if switch_in_progress || [[ "$(cat "$CLAUDE_CONFIG_DIR/.active-account" 2>/dev/null)" != "$current" ]]; then
-        say "The active account changed while waiting (an account switch): not rotating."
-        return 1
-    fi
-
-    while IFS= read -r target; do
-        [[ -n "$target" ]] || continue
-        if request_account_switch "$target"; then
-            say "Switched credentials to account '$target'."
-            LAST_ROTATION="$(date +%s)"
-            if respawn_windows "$@"; then
-                say "Sessions ($*) respawned under account '$target'."
-                return 0
-            fi
-            say "WARNING: credentials switched to '$target' but a respawn failed, will retry next cycle."
-            return 1
-        else
-            say "Account '$target' has no valid token right now: short cooldown, trying the next candidate."
-            echo "$(( $(date +%s) + NO_TOKEN_COOLDOWN ))" > "$COOLDOWN_DIR/$target.cooldown-until"
-        fi
-    done <<< "$candidates"
-
-    say "No candidate account has a valid token right now, will retry."
+  done
+  [[ "$(usage_state)" == limited ]] || { say "Recovered before rotation, standing down."; WINDOW="$keep"; return 0; }
+  WINDOW="$keep"
+  # The account may have been switched while this waited (an operator's --use): leave it.
+  if switch_in_progress || [[ "$(cat "$CLAUDE_CONFIG_DIR/.active-account" 2>/dev/null)" != "$current" ]]; then
+    say "The active account changed while waiting (an account switch): not rotating."
     return 1
+  fi
+
+  while IFS= read -r target; do
+    [[ -n "$target" ]] || continue
+    if request_account_switch "$target"; then
+      say "Switched credentials to account '$target'."
+      LAST_ROTATION="$(date +%s)"
+      if respawn_windows "$@"; then
+        say "Sessions ($*) respawned under account '$target'."
+        return 0
+      fi
+      say "WARNING: credentials switched to '$target' but a respawn failed, will retry next cycle."
+      return 1
+    else
+      say "Account '$target' has no valid token right now: short cooldown, trying the next candidate."
+      echo "$(( $(date +%s) + NO_TOKEN_COOLDOWN ))" > "$COOLDOWN_DIR/$target.cooldown-until"
+    fi
+  done <<< "$candidates"
+
+  say "No candidate account has a valid token right now, will retry."
+  return 1
 }
 
 LAST_ROTATION=0
 watch_loop() {
-    if [[ -z "${CLAUDE_ACCOUNTS:-}" ]]; then
-        say "CLAUDE_ACCOUNTS is unset: nothing to watch. Exiting."
-        return 0
+  if [[ -z "${CLAUDE_ACCOUNTS:-}" ]]; then
+    say "CLAUDE_ACCOUNTS is unset: nothing to watch. Exiting."
+    return 0
+  fi
+  mkdir -p "$COOLDOWN_DIR"
+
+  local restarts=0 last_attempt=0 now current w switch_said=0
+  local -a limited stale fresh
+
+  say "started: watching every session window for a usage-limit hit (accounts: ${CLAUDE_ACCOUNTS}, check every ${CHECK_INTERVAL}s)"
+
+  while sleep "$CHECK_INTERVAL"; do
+    tmux has-session -t "$SESSION" >/dev/null 2>&1 || { say "tmux session gone: exiting."; break; }
+
+    now="$(date +%s)"
+    mapfile -t limited < <(limited_windows)
+    if (( ${#limited[@]} == 0 )); then
+      if (( restarts > 0 )) && (( now - last_attempt > ATTEMPT_COOLDOWN )); then
+        say "No usage-limit hit since the last rotation: resetting restart counter."
+        restarts=0
+      fi
+      continue
     fi
-    mkdir -p "$COOLDOWN_DIR"
 
-    local restarts=0 last_attempt=0 now current w switch_said=0
-    local -a limited stale fresh
+    if switch_in_progress; then
+      (( switch_said )) || say "An account switch is in progress: the supervisor moves the sessions onto the new account; no rotation until it is done."
+      switch_said=1
+      continue
+    fi
+    switch_said=0
 
-    say "started: watching every session window for a usage-limit hit (accounts: ${CLAUDE_ACCOUNTS}, check every ${CHECK_INTERVAL}s)"
-
-    while sleep "$CHECK_INTERVAL"; do
-        tmux has-session -t "$SESSION" >/dev/null 2>&1 || { say "tmux session gone: exiting."; break; }
-
-        now="$(date +%s)"
-        mapfile -t limited < <(limited_windows)
-        if (( ${#limited[@]} == 0 )); then
-            if (( restarts > 0 )) && (( now - last_attempt > ATTEMPT_COOLDOWN )); then
-                say "No usage-limit hit since the last rotation: resetting restart counter."
-                restarts=0
-            fi
-            continue
-        fi
-
-        if switch_in_progress; then
-            (( switch_said )) || say "An account switch is in progress: the supervisor moves the sessions onto the new account; no rotation until it is done."
-            switch_said=1
-            continue
-        fi
-        switch_said=0
-
-        # A session that has not been respawned since the last rotation still runs on the
-        # previous account: resume it under the current one, which is not the one limited.
-        stale=() fresh=()
-        for w in "${limited[@]}"; do
-            if (( LAST_ROTATION > 0 && ${RESPAWNED_AT[$w]:-0} < LAST_ROTATION )); then stale+=("$w"); else fresh+=("$w"); fi
-        done
-        if (( ${#stale[@]} )); then
-            say "Sessions still on the previous account hit its limit: resuming them under the current one (${stale[*]})."
-            respawn_windows "${stale[@]}"
-            continue
-        fi
-
-        (( now - last_attempt < ATTEMPT_COOLDOWN )) && continue
-        if (( restarts >= MAX_RESTARTS )); then
-            say "Rotated ${restarts} times without staying clear of the limit: giving up (investigate manually)."
-            break
-        fi
-
-        current="$(cat "$CLAUDE_CONFIG_DIR/.active-account" 2>/dev/null)"
-        [[ -n "$current" ]] || { say "WARNING: no active-account state found, cannot rotate."; continue; }
-
-        last_attempt="$(date +%s)"
-        rotate_account "$current" "${fresh[@]}" && restarts=$((restarts + 1))
+    # A session that has not been respawned since the last rotation still runs on the
+    # previous account: resume it under the current one, which is not the one limited.
+    stale=() fresh=()
+    for w in "${limited[@]}"; do
+      if (( LAST_ROTATION > 0 && ${RESPAWNED_AT[$w]:-0} < LAST_ROTATION )); then stale+=("$w"); else fresh+=("$w"); fi
     done
+    if (( ${#stale[@]} )); then
+      say "Sessions still on the previous account hit its limit: resuming them under the current one (${stale[*]})."
+      respawn_windows "${stale[@]}"
+      continue
+    fi
+
+    (( now - last_attempt < ATTEMPT_COOLDOWN )) && continue
+    if (( restarts >= MAX_RESTARTS )); then
+      say "Rotated ${restarts} times without staying clear of the limit: giving up (investigate manually)."
+      break
+    fi
+
+    current="$(cat "$CLAUDE_CONFIG_DIR/.active-account" 2>/dev/null)"
+    [[ -n "$current" ]] || { say "WARNING: no active-account state found, cannot rotate."; continue; }
+
+    last_attempt="$(date +%s)"
+    rotate_account "$current" "${fresh[@]}" && restarts=$((restarts + 1))
+  done
 }
 
 # Executed directly -> run the watcher. Sourced (unit tests) -> just define
 # the helpers above without starting the loop.
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
-    watch_loop
+  watch_loop
 fi

@@ -17,8 +17,8 @@
 # (CLAUDE_CONTROLLER=0, which every older .env.example carries, matches nothing and boots
 # clean: a stale line must never brick a container.)
 case "${CLAUDE_CONTROLLER:-0}" in
-    1|true|yes|on)
-        die "CLAUDE_CONTROLLER was REMOVED. It had been a byte-identical pass-through
+  1|true|yes|on)
+    die "CLAUDE_CONTROLLER was REMOVED. It had been a byte-identical pass-through
        to CLAUDE_AUTOPILOT=1 ever since the strip retired the Sysbox nested-worker-broker
        dispatch tier it existed to drive (see docs/legacy-sysbox-broker.md). Set
        CLAUDE_AUTOPILOT=1 instead: it is the same loop, and always was." ;;

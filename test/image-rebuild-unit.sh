@@ -65,7 +65,7 @@ reset; echo "$MAIN|false|2.1.293|0" > "$F/labels"; echo "$MAIN" > "$F/known"; ec
 out="$(run --check --image t:1)"; rc=$?
 (( rc == 0 )) && ok "current: exit 0" || bad "current: exit $rc"
 [[ "$out" == "{\"image\":\"t:1\",\"revision\":\"$MAIN\",\"dirty\":false,\"cli_version\":\"2.1.293\",\"main\":\"$MAIN\",\"behind\":0,\"checkout_clean\":true}" ]] \
-    && ok "current: the JSON line, behind 0" || bad "current: $out"
+  && ok "current: the JSON line, behind 0" || bad "current: $out"
 grep -q '^git .*fetch' "$F/log" && ok "it fetches first" || bad "no fetch: $(cat "$F/log")"
 command -v jq >/dev/null && { jq -e . <<<"$out" >/dev/null && ok "valid JSON" || bad "not JSON: $out"; }
 
@@ -74,16 +74,16 @@ echo " M Makefile" > "$F/status"
 out="$(run --check --image t:1)"; rc=$?
 (( rc == 0 )) && ok "behind: exit 0" || bad "behind: exit $rc"
 grep -qF '"behind":7' <<<"$out" && grep -qF "\"revision\":\"$OLD\"" <<<"$out" \
-    && grep -qF '"dirty":true' <<<"$out" && grep -qF '"cli_version":"2.1.200"' <<<"$out" \
-    && ok "behind: the count past the image's revision" || bad "behind: $out"
+  && grep -qF '"dirty":true' <<<"$out" && grep -qF '"cli_version":"2.1.200"' <<<"$out" \
+  && ok "behind: the count past the image's revision" || bad "behind: $out"
 grep -qF '"checkout_clean":false' <<<"$out" && ok "a checkout with changes reads not clean" || bad "clean: $out"
 
 reset; echo "|||" > "$F/labels"; echo 3 > "$F/behind"
 out="$(run --check --image t:1)"; rc=$?
 (( rc == 0 )) && ok "unlabelled: exit 0" || bad "unlabelled: exit $rc"
 grep -qF '"revision":"unknown"' <<<"$out" && grep -qF '"behind":null' <<<"$out" \
-    && grep -qF '"dirty":null' <<<"$out" && grep -qF '"cli_version":"unknown"' <<<"$out" \
-    && ok "unlabelled: unknown revision, behind null" || bad "unlabelled: $out"
+  && grep -qF '"dirty":null' <<<"$out" && grep -qF '"cli_version":"unknown"' <<<"$out" \
+  && ok "unlabelled: unknown revision, behind null" || bad "unlabelled: $out"
 ! grep -q 'rev-list' "$F/log" && ok "unlabelled: never counts from an unknown commit" || bad "counted"
 
 reset; echo "$OLD|false|2.1.200|0" > "$F/labels"; echo 3 > "$F/behind"
@@ -93,7 +93,7 @@ grep -qF '"behind":null' <<<"$out" && ok "a revision not in this checkout: behin
 reset; echo 1 > "$F/fetch_rc"; echo "$MAIN|false|2.1.293|0" > "$F/labels"; echo "$MAIN" > "$F/known"; echo 0 > "$F/behind"
 out="$(run --check --image t:1)"; rc=$?
 (( rc == 0 )) && grep -qF '"behind":0' <<<"$out" && grep -q 'fetch failed' "$TMPD/err" \
-    && ok "a failed fetch warns and still answers" || bad "fetch failed: rc $rc $out"
+  && ok "a failed fetch warns and still answers" || bad "fetch failed: rc $rc $out"
 
 reset
 run --check --image t:none >/dev/null; rc=$?
@@ -102,7 +102,7 @@ run --check --image t:none >/dev/null; rc=$?
 reset; echo "$MAIN|false|2.1.293|0" > "$F/labels"; echo 0 > "$F/behind"
 run --check >/dev/null
 grep -qF 'docker image inspect' "$F/log" && grep -qF 'claude-code-box:latest' "$F/log" \
-    && ok "default image: the Makefile's CLAUDE_IMAGE" || bad "default: $(grep docker "$F/log")"
+  && ok "default image: the Makefile's CLAUDE_IMAGE" || bad "default: $(grep docker "$F/log")"
 
 # ======================================================================================
 echo "== rebuild =="
@@ -120,11 +120,11 @@ reset; echo "$OLD|false|2.1.200|1" > "$F/labels"; echo "$MAIN|false|2.1.293|1" >
 out="$(run --image t:b)"; rc=$?
 (( rc == 0 )) && ok "browser image: exit 0" || bad "browser: exit $rc $(cat "$TMPD/err")"
 grep -qE '^make .*build-browser CLAUDE_IMAGE_BROWSER=t:b$' "$F/log" \
-    && ok "a claude.browser=1 image builds with build-browser, same tag" || bad "browser: $(grep make "$F/log")"
+  && ok "a claude.browser=1 image builds with build-browser, same tag" || bad "browser: $(grep make "$F/log")"
 grep -n '' "$F/log" | grep -E 'pull|make' | head -n 1 | grep -q pull \
-    && ok "pulls before it builds" || bad "order: $(cat "$F/log")"
+  && ok "pulls before it builds" || bad "order: $(cat "$F/log")"
 grep -qF "revision: $OLD -> $MAIN" <<<"$out" && grep -qF 'cli:      2.1.200 -> 2.1.293' <<<"$out" \
-    && ok "prints the old and new revision and CLI" || bad "output: $out"
+  && ok "prints the old and new revision and CLI" || bad "output: $out"
 
 reset; echo "$OLD|false|2.1.200|0" > "$F/labels"; echo "$MAIN|false|2.1.293|0" > "$F/labels.after"
 run --image t:l >/dev/null
@@ -133,14 +133,14 @@ grep -qE '^make .* build WITH_BROWSER=0 CLAUDE_IMAGE=t:l$' "$F/log" && ok "a lea
 reset; echo "$OLD|false|2.1.200|1" > "$F/labels"
 out="$(run --image t:b --dry-run)"; rc=$?
 (( rc == 0 )) && grep -qF 'pull --ff-only' <<<"$out" && grep -qF 'build-browser' <<<"$out" \
-    && ok "--dry-run prints the pull and the build" || bad "dry-run: rc $rc $out"
+  && ok "--dry-run prints the pull and the build" || bad "dry-run: rc $rc $out"
 ! grep -qE '^(git .*pull|make )' "$F/log" && ok "--dry-run runs neither" || bad "dry-run ran: $(cat "$F/log")"
 
 # ======================================================================================
 echo "== never touches a container =="
 for pat in 'compose up' 'restart' 'rm -f' 'prune'; do
-    if command -v rg >/dev/null; then hit="$(rg -n -F -- "$pat" "$SCRIPT")"; else hit="$(grep -n -F -- "$pat" "$SCRIPT")"; fi
-    [[ -z "$hit" ]] && ok "no '$pat'" || bad "contains '$pat': $hit"
+  if command -v rg >/dev/null; then hit="$(rg -n -F -- "$pat" "$SCRIPT")"; else hit="$(grep -n -F -- "$pat" "$SCRIPT")"; fi
+  [[ -z "$hit" ]] && ok "no '$pat'" || bad "contains '$pat': $hit"
 done
 
 echo

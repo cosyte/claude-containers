@@ -15,13 +15,13 @@ set -uo pipefail
 QUEUE_DIR="${CLAUDE_AUTOPILOT_QUEUE_DIR:-$HOME/.claude/autopilot-queue}"
 PRIO=50
 if [[ "${1:-}" == "--priority" || "${1:-}" == "-p" ]]; then
-    PRIO="$2"; shift 2
+  PRIO="$2"; shift 2
 fi
 
 if [[ $# -gt 0 ]]; then body="$*"; else body="$(cat)"; fi
 if [[ -z "${body// /}" ]]; then
-    echo "claude-enqueue: empty task (pass a prompt as args or on stdin)" >&2
-    exit 2
+  echo "claude-enqueue: empty task (pass a prompt as args or on stdin)" >&2
+  exit 2
 fi
 
 mkdir -p "$QUEUE_DIR/pending"

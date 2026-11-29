@@ -8,11 +8,11 @@ need_docker
 
 TAIL=200 PROJECT=""
 while [[ $# -gt 0 ]]; do
-    case "$1" in
-        -n|--tail) TAIL="$2"; shift 2 ;;
-        -*)        die "unknown option: $1" ;;
-        *)         PROJECT="$1"; shift ;;
-    esac
+  case "$1" in
+    -n|--tail) TAIL="$2"; shift 2 ;;
+    -*)        die "unknown option: $1" ;;
+    *)         PROJECT="$1"; shift ;;
+  esac
 done
 [[ -n "$PROJECT" ]] || die "usage: claude-logs <name> [-n <lines>]"
 

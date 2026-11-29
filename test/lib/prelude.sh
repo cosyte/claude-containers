@@ -11,16 +11,16 @@
 #     the suite re-runs itself once in a child, and this parent waits and cleans up.
 
 while IFS= read -r _v; do
-    case "$_v" in CLAUDE_*|GIT_REPOS|GIT_REPO_URL|GIT_UMBRELLA|COSYTE_UMBRELLA|GRADLE_OPTS) unset "$_v" ;; esac
+  case "$_v" in CLAUDE_*|GIT_REPOS|GIT_REPO_URL|GIT_UMBRELLA|COSYTE_UMBRELLA|GRADLE_OPTS) unset "$_v" ;; esac
 done < <(compgen -e)
 unset _v
 umask 022
 
 if [[ -z "${CC_TEST_PRELUDE_TMP:-}" ]]; then
-    CC_TEST_PRELUDE_TMP="$(mktemp -d "${TMPDIR:-/tmp}/$(basename "${BASH_SOURCE[1]}" .sh).XXXXXX")" || exit 1
-    export CC_TEST_PRELUDE_TMP
-    trap 'rm -rf "$CC_TEST_PRELUDE_TMP"' EXIT   # also on Ctrl-C
-    TMPDIR="$CC_TEST_PRELUDE_TMP" bash "${BASH_SOURCE[1]}" "$@"
-    exit
+  CC_TEST_PRELUDE_TMP="$(mktemp -d "${TMPDIR:-/tmp}/$(basename "${BASH_SOURCE[1]}" .sh).XXXXXX")" || exit 1
+  export CC_TEST_PRELUDE_TMP
+  trap 'rm -rf "$CC_TEST_PRELUDE_TMP"' EXIT   # also on Ctrl-C
+  TMPDIR="$CC_TEST_PRELUDE_TMP" bash "${BASH_SOURCE[1]}" "$@"
+  exit
 fi
 export TMPDIR="$CC_TEST_PRELUDE_TMP"

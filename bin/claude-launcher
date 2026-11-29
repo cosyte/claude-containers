@@ -16,9 +16,9 @@ set -u
 # caller (a plain `docker exec <ctr> claude ...`) is handed to the agent user, with the
 # agent's PATH, the way the entrypoint starts every session.
 if (( EUID == 0 )); then
-    command -v gosu >/dev/null 2>&1 \
-        || { echo "claude: refusing to run as root (no gosu to drop to ${CLAUDE_USER:-claude})" >&2; exit 1; }
-    exec gosu "${CLAUDE_USER:-claude}" env PATH="${CLAUDE_AGENT_PATH:-$PATH}" "$0" "$@"
+  command -v gosu >/dev/null 2>&1 \
+    || { echo "claude: refusing to run as root (no gosu to drop to ${CLAUDE_USER:-claude})" >&2; exit 1; }
+  exec gosu "${CLAUDE_USER:-claude}" env PATH="${CLAUDE_AGENT_PATH:-$PATH}" "$0" "$@"
 fi
 
 PREFIX="${CLAUDE_CODE_PREFIX:-/opt/claude-code}"
@@ -28,29 +28,29 @@ PKG="$PREFIX/lib/node_modules/@anthropic-ai/claude-code"
 # couple of minutes bin/claude does not exist. A session started (or relaunched after a crash)
 # in that window used to die with "No such file or directory" (127). Wait for it instead.
 if [ ! -e "$PREFIX/bin/claude" ]; then
-    echo "claude: Claude Code is being updated; waiting for it to finish..." >&2
-    waited=0
-    while [ ! -e "$PREFIX/bin/claude" ] && [ "$waited" -lt "${CLAUDE_UPDATE_WAIT:-180}" ]; do
-        sleep 2; waited=$((waited + 2))
-    done
+  echo "claude: Claude Code is being updated; waiting for it to finish..." >&2
+  waited=0
+  while [ ! -e "$PREFIX/bin/claude" ] && [ "$waited" -lt "${CLAUDE_UPDATE_WAIT:-180}" ]; do
+    sleep 2; waited=$((waited + 2))
+  done
 fi
 
 is_stub() {
-    local size
-    size="$(stat -c %s "$PKG/bin/claude.exe" 2>/dev/null)" || return 1
-    [ "$size" -lt 4096 ]
+  local size
+  size="$(stat -c %s "$PKG/bin/claude.exe" 2>/dev/null)" || return 1
+  [ "$size" -lt 4096 ]
 }
 
 if is_stub && [ -f "$PKG/install.cjs" ]; then
-    # Lock on the package dir: several claude processes (session, watchdog respawn,
-    # an SSH shell) can start at once right after an update. Re-check under the lock.
-    (
-        flock -w 120 9 || exit 0
-        if is_stub; then
-            echo "claude: finishing the last Claude Code update (linking the native binary)..." >&2
-            cd "$PKG" && node install.cjs >&2
-        fi
-    ) 9<"$PKG"
+  # Lock on the package dir: several claude processes (session, watchdog respawn,
+  # an SSH shell) can start at once right after an update. Re-check under the lock.
+  (
+    flock -w 120 9 || exit 0
+    if is_stub; then
+      echo "claude: finishing the last Claude Code update (linking the native binary)..." >&2
+      cd "$PKG" && node install.cjs >&2
+    fi
+  ) 9<"$PKG"
 fi
 
 exec "$PREFIX/bin/claude" "$@"

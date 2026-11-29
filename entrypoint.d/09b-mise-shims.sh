@@ -6,9 +6,9 @@
 # global config and the workspace's configs, so after §9. The shared dir is never changed.
 MISE_SHIMS_CMD=/usr/local/bin/claude-mise-shims
 if mise_shims_out="$(asclaude timeout 120 "$MISE_SHIMS_CMD" 2>&1)"; then
-    log "mise shims          : ${mise_shims_out#claude-mise-shims: }"
+  log "mise shims          : ${mise_shims_out#claude-mise-shims: }"
 else
-    log "WARNING: mise shims: $MISE_SHIMS_CMD failed (${mise_shims_out:-no output}); tools mise"
-    log "WARNING: provides read as \"command not found\" until it is run again."
+  log "WARNING: mise shims: $MISE_SHIMS_CMD failed (${mise_shims_out:-no output}); tools mise"
+  log "WARNING: provides read as \"command not found\" until it is run again."
 fi
 unset mise_shims_out

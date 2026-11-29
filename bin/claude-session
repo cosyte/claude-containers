@@ -29,14 +29,14 @@ set -uo pipefail
 
 SESSION="" MODE="" RESUME_ID=""
 while (( $# )); do
-    case "$1" in
-        --session)     SESSION="${2:-}"; shift; shift || true ;;
-        --boot)        MODE=boot; shift ;;
-        --continue|-c) MODE="continue"; shift ;;
-        --resume)      MODE=resume; RESUME_ID="${2:-}"; shift; shift || true ;;
-        --fresh)       MODE=fresh; shift ;;
-        *)             echo "claude-session: ignoring unknown argument '$1'"; shift ;;
-    esac
+  case "$1" in
+    --session)     SESSION="${2:-}"; shift; shift || true ;;
+    --boot)        MODE=boot; shift ;;
+    --continue|-c) MODE="continue"; shift ;;
+    --resume)      MODE=resume; RESUME_ID="${2:-}"; shift; shift || true ;;
+    --fresh)       MODE=fresh; shift ;;
+    *)             echo "claude-session: ignoring unknown argument '$1'"; shift ;;
+  esac
 done
 [[ "$SESSION" == main ]] && SESSION=""
 
@@ -71,27 +71,27 @@ RC_DEBUG_FILTER="${CLAUDE_RC_DEBUG_FILTER:-bridge}"
 S_DIR="" S_RCNAME="" S_MODEL="" S_MODE="" S_RC=on S_RESUME=off S_PROMPT_KIND="" S_PROMPT_PATH=""
 S_STARTED="" S_SID="" S_DEBUG_LOG="$RC_DEBUG_LOG" S_SHARED=0
 if [[ -n "$SESSION" ]]; then
-    if ! envs="$("$SESSIONS_BIN" env "$SESSION" 2>&1)"; then
-        echo "claude-session: cannot start session '$SESSION': $envs"
-        exec bash -l
-    fi
-    eval "$envs"
-    if ! cd "$S_DIR"; then
-        echo "claude-session: session '$SESSION': its directory $S_DIR is missing"
-        exec bash -l
-    fi
-    NAME="$S_RCNAME"
-    [[ -n "$S_MODEL" ]] && MODEL="$S_MODEL"
-    [[ -n "$S_MODE" ]] && PERM_MODE="$S_MODE"
-    RC_DEBUG_LOG="$S_DEBUG_LOG"
+  if ! envs="$("$SESSIONS_BIN" env "$SESSION" 2>&1)"; then
+    echo "claude-session: cannot start session '$SESSION': $envs"
+    exec bash -l
+  fi
+  eval "$envs"
+  if ! cd "$S_DIR"; then
+    echo "claude-session: session '$SESSION': its directory $S_DIR is missing"
+    exec bash -l
+  fi
+  NAME="$S_RCNAME"
+  [[ -n "$S_MODEL" ]] && MODEL="$S_MODEL"
+  [[ -n "$S_MODE" ]] && PERM_MODE="$S_MODE"
+  RC_DEBUG_LOG="$S_DEBUG_LOG"
 else
-    cd /workspace || cd "$HOME" || true
-    if envs="$("$SESSIONS_BIN" env main 2>/dev/null)"; then
-        eval "$envs"
-        S_RC=on; RC_DEBUG_LOG="${CLAUDE_RC_DEBUG_LOG-/tmp/claude-rc-debug.log}"
-        # <project>-main in a container with named sessions, <project> alone (claude-sessions).
-        [[ -n "$S_RCNAME" ]] && NAME="$S_RCNAME"
-    fi
+  cd /workspace || cd "$HOME" || true
+  if envs="$("$SESSIONS_BIN" env main 2>/dev/null)"; then
+    eval "$envs"
+    S_RC=on; RC_DEBUG_LOG="${CLAUDE_RC_DEBUG_LOG-/tmp/claude-rc-debug.log}"
+    # <project>-main in a container with named sessions, <project> alone (claude-sessions).
+    [[ -n "$S_RCNAME" ]] && NAME="$S_RCNAME"
+  fi
 fi
 [[ "$S_RC" == off ]] && RC_DEBUG_LOG=""
 
@@ -100,8 +100,8 @@ fi
 # Control on the pinned CLI); any other mode goes through --permission-mode so a
 # hardened fleet can run acceptEdits/plan/etc. without editing this script.
 case "$PERM_MODE" in
-    bypassPermissions|bypass|"") ARGS=(--dangerously-skip-permissions) ;;
-    *)                           ARGS=(--permission-mode "$PERM_MODE") ;;
+  bypassPermissions|bypass|"") ARGS=(--dangerously-skip-permissions) ;;
+  *)                           ARGS=(--permission-mode "$PERM_MODE") ;;
 esac
 [[ "$S_RC" != off ]] && ARGS+=(--remote-control "$NAME")
 # The display name too, every start: a resumed conversation reuses the Remote Control session it
@@ -117,55 +117,55 @@ ARGS+=(--name "$NAME")
 sid_ok() { [[ -n "$S_SID" ]] && compgen -G "$CONFIG_DIR/projects/*/$S_SID.jsonl" >/dev/null; }
 dir_has_history() { compgen -G "$CONFIG_DIR/projects/$(pwd | sed 's/[^A-Za-z0-9]/-/g')/*.jsonl" >/dev/null; }
 resume_last() {
-    if sid_ok; then
-        ARGS+=(--resume "$S_SID"); echo "Resuming conversation $S_SID."; return 0
-    fi
-    if [[ "$S_SHARED" != 1 ]] && dir_has_history; then
-        ARGS+=(--continue); echo "Resuming the most recent conversation (--continue)."; return 0
-    fi
-    return 1
+  if sid_ok; then
+    ARGS+=(--resume "$S_SID"); echo "Resuming conversation $S_SID."; return 0
+  fi
+  if [[ "$S_SHARED" != 1 ]] && dir_has_history; then
+    ARGS+=(--continue); echo "Resuming the most recent conversation (--continue)."; return 0
+  fi
+  return 1
 }
 
 PROMPT=()
 first_start() {  # a session's first start sends its first prompt or goal, once
-    [[ "$S_STARTED" == 1 || -z "$S_PROMPT_KIND" ]] && return 0
-    if [[ ! -f "$S_PROMPT_PATH" ]]; then
-        echo "WARNING: first-prompt file $S_PROMPT_PATH is missing: starting without it."
-        return 0
-    fi
-    local body; body="$(cat "$S_PROMPT_PATH")"
-    if [[ "$S_PROMPT_KIND" == goal ]]; then
-        PROMPT=("/goal $body"); echo "First start: /goal from $S_PROMPT_PATH"
-    else
-        PROMPT=("$body"); echo "First start: prompt from $S_PROMPT_PATH"
-    fi
+  [[ "$S_STARTED" == 1 || -z "$S_PROMPT_KIND" ]] && return 0
+  if [[ ! -f "$S_PROMPT_PATH" ]]; then
+    echo "WARNING: first-prompt file $S_PROMPT_PATH is missing: starting without it."
+    return 0
+  fi
+  local body; body="$(cat "$S_PROMPT_PATH")"
+  if [[ "$S_PROMPT_KIND" == goal ]]; then
+    PROMPT=("/goal $body"); echo "First start: /goal from $S_PROMPT_PATH"
+  else
+    PROMPT=("$body"); echo "First start: prompt from $S_PROMPT_PATH"
+  fi
 }
 
 case "$MODE" in
-    continue)
-        resume_last || echo "No earlier conversation to resume: starting a fresh one." ;;
-    resume)
-        if [[ -n "$RESUME_ID" ]]; then
-            ARGS+=(--resume "$RESUME_ID"); echo "Resuming conversation $RESUME_ID (--resume)."
-        else
-            echo "--resume needs a conversation id: starting a fresh one."
-        fi ;;
-    boot)
-        if [[ "$S_RESUME" == on && "$S_STARTED" == 1 ]] && resume_last; then :; else first_start; fi ;;
+  continue)
+    resume_last || echo "No earlier conversation to resume: starting a fresh one." ;;
+  resume)
+    if [[ -n "$RESUME_ID" ]]; then
+      ARGS+=(--resume "$RESUME_ID"); echo "Resuming conversation $RESUME_ID (--resume)."
+    else
+      echo "--resume needs a conversation id: starting a fresh one."
+    fi ;;
+  boot)
+    if [[ "$S_RESUME" == on && "$S_STARTED" == 1 ]] && resume_last; then :; else first_start; fi ;;
 esac
 # Record the start before Claude runs, so a crash in its first seconds never replays a goal.
 "$SESSIONS_BIN" mark "${SESSION:-main}" started=1 >/dev/null 2>&1 || true
 
 if [[ -n "$RC_DEBUG_LOG" ]]; then
-    # Truncate so detection only ever sees the current session's events.
-    : > "$RC_DEBUG_LOG" 2>/dev/null || true
-    ARGS+=(--debug "$RC_DEBUG_FILTER" --debug-file "$RC_DEBUG_LOG")
+  # Truncate so detection only ever sees the current session's events.
+  : > "$RC_DEBUG_LOG" 2>/dev/null || true
+  ARGS+=(--debug "$RC_DEBUG_FILTER" --debug-file "$RC_DEBUG_LOG")
 fi
 
 if [[ "$S_RC" != off ]]; then
-    echo "Starting Claude Code  (Remote Control name: ${NAME})"
+  echo "Starting Claude Code  (Remote Control name: ${NAME})"
 else
-    echo "Starting Claude Code  (session ${SESSION}, no Remote Control)"
+  echo "Starting Claude Code  (session ${SESSION}, no Remote Control)"
 fi
 echo "  workspace: $(pwd)"
 echo "  flags    : ${ARGS[*]} ${EXTRA}"
@@ -183,30 +183,30 @@ code=$?
 # CLAUDE_SESSION_CRASH_RESTARTS times in CLAUDE_SESSION_CRASH_WINDOW seconds (0 = never).
 # Before this, a crashed session sat in a shell until someone noticed.
 case "$code" in
-    0|130|143) ;;
-    *)
-        now="$(date +%s)"; window="${CLAUDE_SESSION_CRASH_WINDOW:-900}"; max="${CLAUDE_SESSION_CRASH_RESTARTS:-5}"
-        recent=""; for t in ${CLAUDE_SESSION_CRASH_TIMES:-}; do (( now - t < window )) && recent+="$t "; done
-        n="$(wc -w <<<"$recent")"
-        if (( max > 0 && n < max )); then
-            delay=$(( ${CLAUDE_SESSION_CRASH_BACKOFF:-5} * (1 << n) )); (( delay > 120 )) && delay=120
-            echo
-            echo "Claude Code crashed (status ${code}). Restarting in ${delay}s, resuming this conversation (restart $((n + 1)) of ${max} in ${window}s)."
-            sleep "$delay"
-            export CLAUDE_SESSION_CRASH_TIMES="${recent}${now}"
-            if [[ -n "$SESSION" ]]; then exec "${BASH_SOURCE[0]}" --session "$SESSION" --continue; fi
-            exec "${BASH_SOURCE[0]}" --continue
-        fi
-        echo
-        echo "Claude Code crashed ${n} times in ${window}s: not restarting it automatically again." ;;
+  0|130|143) ;;
+  *)
+    now="$(date +%s)"; window="${CLAUDE_SESSION_CRASH_WINDOW:-900}"; max="${CLAUDE_SESSION_CRASH_RESTARTS:-5}"
+    recent=""; for t in ${CLAUDE_SESSION_CRASH_TIMES:-}; do (( now - t < window )) && recent+="$t "; done
+    n="$(wc -w <<<"$recent")"
+    if (( max > 0 && n < max )); then
+      delay=$(( ${CLAUDE_SESSION_CRASH_BACKOFF:-5} * (1 << n) )); (( delay > 120 )) && delay=120
+      echo
+      echo "Claude Code crashed (status ${code}). Restarting in ${delay}s, resuming this conversation (restart $((n + 1)) of ${max} in ${window}s)."
+      sleep "$delay"
+      export CLAUDE_SESSION_CRASH_TIMES="${recent}${now}"
+      if [[ -n "$SESSION" ]]; then exec "${BASH_SOURCE[0]}" --session "$SESSION" --continue; fi
+      exec "${BASH_SOURCE[0]}" --continue
+    fi
+    echo
+    echo "Claude Code crashed ${n} times in ${window}s: not restarting it automatically again." ;;
 esac
 echo
 echo "Claude Code exited (status ${code}). Dropping to a shell."
 if [[ -n "$SESSION" ]]; then
-    echo "Relaunch with:  claude-sessions restart ${SESSION}          (resume this conversation)"
-    echo "            or: claude-sessions restart ${SESSION} --fresh  (a new one)"
+  echo "Relaunch with:  claude-sessions restart ${SESSION}          (resume this conversation)"
+  echo "            or: claude-sessions restart ${SESSION} --fresh  (a new one)"
 else
-    echo "Relaunch with:  claude-session            (fresh conversation)"
-    echo "            or: claude-session --continue  (resume this one)"
+  echo "Relaunch with:  claude-session            (fresh conversation)"
+  echo "            or: claude-session --continue  (resume this one)"
 fi
 exec bash -l

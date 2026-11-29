@@ -34,7 +34,7 @@ touch "$SEEN"
 # re-fires when new commits land (a fresh failure) but not on every poll. Kept
 # separate from the gh/enqueue plumbing so it can be unit-tested with fixtures.
 scm_events() {
-    jq -r --arg evstr "$EVENTS" '
+  jq -r --arg evstr "$EVENTS" '
         ($evstr | split(",")) as $ev
         | .[] as $pr
         | ($pr.statusCheckRollup // []) as $checks
@@ -71,13 +71,13 @@ touch "$SEEN"
 
 # Build the task prompt the agent will receive for a given event.
 build_prompt() {
-    local kind="$1" num="$2" title="$3" url="$4"
-    case "$kind" in
-        ci)       echo "CI is failing on PR #$num ($title): $url . Run \`gh pr checks $num\` to see which checks failed, read their logs, fix the root cause on the PR's branch, commit, and push. Do not merge." ;;
-        review)   echo "PR #$num ($title) has changes requested in review: $url . Read the review with \`gh pr view $num --comments\`, address every point on the branch, commit, push, and reply to the threads you resolved." ;;
-        conflict) echo "PR #$num ($title) has merge conflicts: $url . Check out the branch, merge or rebase its base branch, resolve the conflicts, run the tests, commit, and push." ;;
-        *)        echo "Look at PR #$num ($title): $url" ;;
-    esac
+  local kind="$1" num="$2" title="$3" url="$4"
+  case "$kind" in
+    ci)       echo "CI is failing on PR #$num ($title): $url . Run \`gh pr checks $num\` to see which checks failed, read their logs, fix the root cause on the PR's branch, commit, and push. Do not merge." ;;
+    review)   echo "PR #$num ($title) has changes requested in review: $url . Read the review with \`gh pr view $num --comments\`, address every point on the branch, commit, push, and reply to the threads you resolved." ;;
+    conflict) echo "PR #$num ($title) has merge conflicts: $url . Check out the branch, merge or rebase its base branch, resolve the conflicts, run the tests, commit, and push." ;;
+    *)        echo "Look at PR #$num ($title): $url" ;;
+  esac
 }
 
 echo "[scm] observer  : watching $EVENTS"
@@ -87,22 +87,22 @@ echo "[scm] interval  : ${INTERVAL}s   queue: $QUEUE_DIR"
 echo
 
 poll() {
-    local json events key kind num title url n=0
-    json="$(gh pr list --state open --limit "$PR_LIMIT" $PR_FILTER \
+  local json events key kind num title url n=0
+  json="$(gh pr list --state open --limit "$PR_LIMIT" $PR_FILTER \
         --json number,title,url,headRefOid,mergeable,reviewDecision,statusCheckRollup 2>/dev/null)" || {
-        echo "[scm] gh pr list failed (auth? not a GitHub repo?): will retry next poll"; return; }
-    [[ -z "$json" || "$json" == "[]" ]] && { echo "[scm] no open PRs"; return; }
+    echo "[scm] gh pr list failed (auth? not a GitHub repo?): will retry next poll"; return; }
+  [[ -z "$json" || "$json" == "[]" ]] && { echo "[scm] no open PRs"; return; }
 
-    events="$(echo "$json" | scm_events)"
-    while IFS=$'\t' read -r key kind num title url; do
-        [[ -z "$key" ]] && continue
-        if grep -qxF "$key" "$SEEN"; then continue; fi          # already routed
-        claude-enqueue --priority "$PRIORITY" "$(build_prompt "$kind" "$num" "$title" "$url")" >/dev/null \
-            && { echo "$key" >> "$SEEN"; n=$((n+1)); echo "[scm] enqueued $kind for PR #$num: $title"; }
-    done <<< "$events"
-    [[ "$n" -eq 0 ]] && echo "[scm] no new events"
-    # Keep the seen-ledger bounded.
-    if [[ "$(wc -l < "$SEEN")" -gt 2000 ]]; then tail -n 1000 "$SEEN" > "$SEEN.tmp" && mv -f "$SEEN.tmp" "$SEEN"; fi
+  events="$(echo "$json" | scm_events)"
+  while IFS=$'\t' read -r key kind num title url; do
+    [[ -z "$key" ]] && continue
+    if grep -qxF "$key" "$SEEN"; then continue; fi          # already routed
+    claude-enqueue --priority "$PRIORITY" "$(build_prompt "$kind" "$num" "$title" "$url")" >/dev/null \
+      && { echo "$key" >> "$SEEN"; n=$((n+1)); echo "[scm] enqueued $kind for PR #$num: $title"; }
+  done <<< "$events"
+  [[ "$n" -eq 0 ]] && echo "[scm] no new events"
+  # Keep the seen-ledger bounded.
+  if [[ "$(wc -l < "$SEEN")" -gt 2000 ]]; then tail -n 1000 "$SEEN" > "$SEEN.tmp" && mv -f "$SEEN.tmp" "$SEEN"; fi
 }
 
 # If invoked as `claude-scm-observer poll`, run one poll and exit (used by tests
@@ -110,7 +110,7 @@ poll() {
 if [[ "${1:-}" == "poll" ]]; then poll; exit 0; fi
 
 while :; do
-    echo "[scm] === poll $(date -u +%Y%m%dT%H%M%SZ) ==="
-    poll
-    sleep "$INTERVAL"
+  echo "[scm] === poll $(date -u +%Y%m%dT%H%M%SZ) ==="
+  poll
+  sleep "$INTERVAL"
 done

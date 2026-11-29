@@ -40,8 +40,8 @@ WANT_SHA="$BLENDER_SHA256"
 # with a tiny local tarball. It can only ever change which checksum is REQUIRED, never
 # skip the check.
 if [[ -n "${CLAUDE_BLENDER_TEST_SHA256:-}" ]]; then
-    echo "claude-blender-install: TEST SEAM ACTIVE: CLAUDE_BLENDER_TEST_SHA256 replaces the pinned checksum" >&2
-    WANT_SHA="$CLAUDE_BLENDER_TEST_SHA256"
+  echo "claude-blender-install: TEST SEAM ACTIVE: CLAUDE_BLENDER_TEST_SHA256 replaces the pinned checksum" >&2
+  WANT_SHA="$CLAUDE_BLENDER_TEST_SHA256"
 fi
 DEST="$ROOT/$BLENDER_VERSION"
 MARK="$DEST/.claude-sha256"
@@ -52,12 +52,12 @@ die() { say "$*"; exit 1; }
 installed() { [[ -x "$DEST/blender" && -f "$MARK" && "$(cat "$MARK" 2>/dev/null)" == "$WANT_SHA" ]]; }
 
 case "${1:-}" in
-    --check) installed; exit $? ;;
-    --path)  installed || die "Blender ${BLENDER_VERSION} is not installed (run claude-blender-install)"
-             echo "$DEST/blender"; exit 0 ;;
-    "")      ;;
-    -h|--help) sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
-    *)       die "unknown option '$1' (try --help)" ;;
+  --check) installed; exit $? ;;
+  --path)  installed || die "Blender ${BLENDER_VERSION} is not installed (run claude-blender-install)"
+       echo "$DEST/blender"; exit 0 ;;
+  "")      ;;
+  -h|--help) sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  *)       die "unknown option '$1' (try --help)" ;;
 esac
 
 [[ "$(uname -m)" == x86_64 ]] || die "only the Linux x64 build is pinned; this is $(uname -m)"
@@ -69,33 +69,33 @@ exec 9>"$ROOT/.install.lock"
 flock -w 1800 9 || die "timed out waiting for another claude-blender-install to finish"
 
 point_current() {
-    ln -sfn "$BLENDER_VERSION" "$ROOT/.current.tmp.$$"
-    mv -T "$ROOT/.current.tmp.$$" "$ROOT/current"
+  ln -sfn "$BLENDER_VERSION" "$ROOT/.current.tmp.$$"
+  mv -T "$ROOT/.current.tmp.$$" "$ROOT/current"
 }
 
 if installed; then
-    point_current
-    say "Blender ${BLENDER_VERSION} already installed at $DEST"
-    exit 0
+  point_current
+  say "Blender ${BLENDER_VERSION} already installed at $DEST"
+  exit 0
 fi
 
 WORK="$(mktemp -d "$ROOT/.work.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 got=""
 for url in $URLS; do
-    say "downloading $url"
-    if curl -fsSL --retry 3 --connect-timeout 20 -A "claude-blender-install/${BLENDER_VERSION}" \
-            -o "$WORK/$TARBALL" "$url"; then
-        got="$url"; break
-    fi
-    say "download failed from $url; trying the next source"
+  say "downloading $url"
+  if curl -fsSL --retry 3 --connect-timeout 20 -A "claude-blender-install/${BLENDER_VERSION}" \
+      -o "$WORK/$TARBALL" "$url"; then
+    got="$url"; break
+  fi
+  say "download failed from $url; trying the next source"
 done
 [[ -n "$got" ]] || die "could not download ${TARBALL} from any source"
 
 have="$(sha256sum "$WORK/$TARBALL" | awk '{print $1}')"
 if [[ "$have" != "$WANT_SHA" ]]; then
-    rm -f "$WORK/$TARBALL"
-    die "CHECKSUM MISMATCH for ${TARBALL} from ${got}
+  rm -f "$WORK/$TARBALL"
+  die "CHECKSUM MISMATCH for ${TARBALL} from ${got}
     expected ${WANT_SHA}
     got      ${have}
   Refusing to install (the download was deleted)."

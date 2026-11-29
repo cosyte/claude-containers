@@ -41,13 +41,13 @@ bad() { echo "  FAIL  $*"; FAIL=$((FAIL+1)); }
 echo "== size_to_mib: docker sizes → MiB, garbage refuses =="
 
 t_size() {  # t_size <input> <want|FAIL>
-    local got rc
-    got="$(size_to_mib "$1")"; rc=$?
-    if [[ "$2" == FAIL ]]; then
-        (( rc != 0 )) && ok "'$1' is refused (fail closed)" || bad "'$1' must be refused (got '$got')"
-    else
-        [[ $rc -eq 0 && "$got" == "$2" ]] && ok "'$1' → $2 MiB" || bad "'$1' → want $2, got '$got' (rc=$rc)"
-    fi
+  local got rc
+  got="$(size_to_mib "$1")"; rc=$?
+  if [[ "$2" == FAIL ]]; then
+    (( rc != 0 )) && ok "'$1' is refused (fail closed)" || bad "'$1' must be refused (got '$got')"
+  else
+    [[ $rc -eq 0 && "$got" == "$2" ]] && ok "'$1' → $2 MiB" || bad "'$1' → want $2, got '$got' (rc=$rc)"
+  fi
 }
 t_size 4g 4096
 t_size 3g 3072
@@ -64,28 +64,28 @@ t_size "" FAIL
 t_size "4g " FAIL
 
 if [[ "$(mem_reservation_for 4g)" == 3072m && "$(mem_reservation_for 2g)" == 1536m ]]; then
-    ok "mem_reservation_for derives 75% (4g→3072m, 2g→1536m)"
+  ok "mem_reservation_for derives 75% (4g→3072m, 2g→1536m)"
 else
-    bad "mem_reservation_for must derive 75% (got $(mem_reservation_for 4g) / $(mem_reservation_for 2g))"
+  bad "mem_reservation_for must derive 75% (got $(mem_reservation_for 4g) / $(mem_reservation_for 2g))"
 fi
 if mem_reservation_for banana >/dev/null 2>&1; then
-    bad "mem_reservation_for must refuse garbage"
+  bad "mem_reservation_for must refuse garbage"
 else
-    ok "mem_reservation_for refuses garbage (fail closed)"
+  ok "mem_reservation_for refuses garbage (fail closed)"
 fi
 
 # Derived flat-session reservation at source time: 75% of an overridden limit,
 # and an explicit reservation wins.
 derived="$(env CLAUDE_MEM_LIMIT=8g bash -c 'source "'"$HERMETIC_ROOT"'/bin/_common.sh"; echo "$CLAUDE_MEM_RESERVATION"')"
 [[ "$derived" == 6144m ]] && ok "CLAUDE_MEM_RESERVATION derives from an overridden limit (8g → 6144m)" \
-    || bad "derived reservation for 8g must be 6144m (got '$derived')"
+  || bad "derived reservation for 8g must be 6144m (got '$derived')"
 explicit="$(env CLAUDE_MEM_LIMIT=8g CLAUDE_MEM_RESERVATION=1g bash -c 'source "'"$HERMETIC_ROOT"'/bin/_common.sh"; echo "$CLAUDE_MEM_RESERVATION"')"
 [[ "$explicit" == 1g ]] && ok "an explicit CLAUDE_MEM_RESERVATION wins over the derivation" \
-    || bad "explicit reservation must win (got '$explicit')"
+  || bad "explicit reservation must win (got '$explicit')"
 if env CLAUDE_MEM_LIMIT=banana bash -c 'source "'"$HERMETIC_ROOT"'/bin/_common.sh"' >/dev/null 2>&1; then
-    bad "a garbage CLAUDE_MEM_LIMIT must refuse at source time (fail closed)"
+  bad "a garbage CLAUDE_MEM_LIMIT must refuse at source time (fail closed)"
 else
-    ok "a garbage CLAUDE_MEM_LIMIT refuses at source time (fail closed)"
+  ok "a garbage CLAUDE_MEM_LIMIT refuses at source time (fail closed)"
 fi
 
 # --- static docker-compose.yml: reservation stays opt-in --------------------------------
@@ -98,9 +98,9 @@ echo "== static docker-compose.yml: mem_reservation opt-in (0) + carries pids_li
 # container.
 if grep -q 'mem_reservation: ${CLAUDE_MEM_RESERVATION:-0}' "$REPO_ROOT/docker-compose.yml" \
    && grep -q 'pids_limit: ${CLAUDE_PIDS_LIMIT:-2048}' "$REPO_ROOT/docker-compose.yml"; then
-    ok "static docker-compose.yml keeps the reservation opt-in (0) + carries pids_limit"
+  ok "static docker-compose.yml keeps the reservation opt-in (0) + carries pids_limit"
 else
-    bad "static docker-compose.yml must default mem_reservation to 0 (opt-in) and carry pids_limit"
+  bad "static docker-compose.yml must default mem_reservation to 0 (opt-in) and carry pids_limit"
 fi
 
 # --- compose-gen emits the guards ----------------------------------------------------------
@@ -109,25 +109,25 @@ echo "== claude-compose-gen: mem_reservation + pids_limit ride every service =="
 
 OUT="$TMPD/out/compose.yml"
 if env CLAUDE_MEM_LIMIT=4g CLAUDE_PIDS_LIMIT=2048 \
-    "$HERMETIC_ROOT/bin/claude-compose-gen" --out "$OUT" acme/api acme/worker:main >/dev/null 2>&1; then
-    if grep -q "mem_reservation: 3072m" "$OUT" && grep -q "pids_limit: 2048" "$OUT"; then
-        ok "services carry the derived mem_reservation (3072m) + pids_limit (2048)"
-    else
-        bad "generated compose must carry mem_reservation + pids_limit"
-    fi
+  "$HERMETIC_ROOT/bin/claude-compose-gen" --out "$OUT" acme/api acme/worker:main >/dev/null 2>&1; then
+  if grep -q "mem_reservation: 3072m" "$OUT" && grep -q "pids_limit: 2048" "$OUT"; then
+    ok "services carry the derived mem_reservation (3072m) + pids_limit (2048)"
+  else
+    bad "generated compose must carry mem_reservation + pids_limit"
+  fi
 else
-    bad "compose-gen failed to generate (see above)"
+  bad "compose-gen failed to generate (see above)"
 fi
 rm -f "$OUT"
 if env CLAUDE_MEM_LIMIT=4g \
-    "$HERMETIC_ROOT/bin/claude-compose-gen" --out "$OUT" --mem api=2g acme/api >/dev/null 2>&1; then
-    if grep -q "mem_limit: 2g" "$OUT" && grep -q "mem_reservation: 1536m" "$OUT"; then
-        ok "a per-repo --mem override derives its own 75% reservation (2g → 1536m, never inverted)"
-    else
-        bad "per-repo --mem override must derive a matching reservation (got: $(grep -E 'mem_' "$OUT" | tr '\n' ' '))"
-    fi
+  "$HERMETIC_ROOT/bin/claude-compose-gen" --out "$OUT" --mem api=2g acme/api >/dev/null 2>&1; then
+  if grep -q "mem_limit: 2g" "$OUT" && grep -q "mem_reservation: 1536m" "$OUT"; then
+    ok "a per-repo --mem override derives its own 75% reservation (2g → 1536m, never inverted)"
+  else
+    bad "per-repo --mem override must derive a matching reservation (got: $(grep -E 'mem_' "$OUT" | tr '\n' ' '))"
+  fi
 else
-    bad "compose-gen --mem override run failed"
+  bad "compose-gen --mem override run failed"
 fi
 
 echo

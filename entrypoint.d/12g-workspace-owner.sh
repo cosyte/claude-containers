@@ -8,10 +8,10 @@
 # the two never compete for the disk. Until a pass reaches it, a deeper file with a foreign
 # owner (a bind mount from another uid) is read-only to the agent.
 (
-    own_start=$SECONDS
-    own_tree "$WORKSPACE" 2>/dev/null || true
-    log "Workspace ownership : checked in $(( SECONDS - own_start ))s (background)"
-    own_start=$SECONDS
-    own_tree "$STATE_DIR" 2>/dev/null || true
-    log "State ownership     : checked in $(( SECONDS - own_start ))s (background)"
+  own_start=$SECONDS
+  own_tree "$WORKSPACE" 2>/dev/null || true
+  log "Workspace ownership : checked in $(( SECONDS - own_start ))s (background)"
+  own_start=$SECONDS
+  own_tree "$STATE_DIR" 2>/dev/null || true
+  log "State ownership     : checked in $(( SECONDS - own_start ))s (background)"
 ) &

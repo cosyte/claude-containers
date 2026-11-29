@@ -14,10 +14,10 @@ source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
 
 JSON=0
 case "${1:-}" in
-    --json)    JSON=1 ;;
-    -h|--help) sed -n '2,11p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
-    "")        ;;
-    *)         die "unknown argument: $1 (usage: claude-list [--json])" ;;
+  --json)    JSON=1 ;;
+  -h|--help) sed -n '2,11p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  "")        ;;
+  *)         die "unknown argument: $1 (usage: claude-list [--json])" ;;
 esac
 (( JSON )) && { command -v jq >/dev/null 2>&1 || die "--json needs jq"; }
 need_docker
@@ -31,9 +31,9 @@ fmt+='\t{{.Label "org.opencontainers.image.revision"}}\t{{.Label "claude.dirty"}
 rows="$(docker ps -a --filter 'label=claude.managed=1' --format "$fmt" 2>/dev/null || true)"
 
 if [[ -z "$rows" ]]; then
-    (( JSON )) && { echo '[]'; exit 0; }
-    info "No claude-* containers. Create one with: claude-launch <name> --repo <url>"
-    exit 0
+  (( JSON )) && { echo '[]'; exit 0; }
+  info "No claude-* containers. Create one with: claude-launch <name> --repo <url>"
+  exit 0
 fi
 
 # SESSIONS: the named sessions each container runs besides main, from its last healthcheck
@@ -41,10 +41,10 @@ fi
 # "-" = main only, or no healthcheck has run yet. One inspect for the whole fleet.
 declare -A SESS=()
 if command -v jq >/dev/null 2>&1; then
-    mapfile -t names < <(cut -f1 <<<"$rows")
-    while IFS=$'\t' read -r n s; do
-        [[ -n "$n" ]] && SESS[$n]="$s"
-    done < <(docker inspect "${names[@]}" 2>/dev/null | jq -r '.[]
+  mapfile -t names < <(cut -f1 <<<"$rows")
+  while IFS=$'\t' read -r n s; do
+    [[ -n "$n" ]] && SESS[$n]="$s"
+  done < <(docker inspect "${names[@]}" 2>/dev/null | jq -r '.[]
         | [ (.Name | ltrimstr("/")),
             (((.State.Health.Log // []) | last // {} | .Output // "")
              | capture("sessions: (?<s>[0-9]+/[0-9]+ up)(?<p> \\([^)]*\\))?").s // "-") ] | @tsv' 2>/dev/null || true)
@@ -55,17 +55,17 @@ fi
 # BEHIND rather than printing it, so the cache outlives each call.
 declare -A BEHIND_OF=()
 behind_of() {
-    local rev="$1" n
-    if [[ -z "${BEHIND_OF[$rev]:-}" ]]; then
-        BEHIND_OF[$rev]="?"
-        if [[ "$rev" =~ ^[0-9a-f]{7,40}$ ]] \
-            && git -C "$CLAUDE_DOCKER_ROOT" cat-file -e "$rev^{commit}" 2>/dev/null \
-            && n="$(git -C "$CLAUDE_DOCKER_ROOT" rev-list --count "$rev..origin/main" 2>/dev/null)" \
-            && [[ "$n" =~ ^[0-9]+$ ]]; then
-            BEHIND_OF[$rev]="$n"
-        fi
+  local rev="$1" n
+  if [[ -z "${BEHIND_OF[$rev]:-}" ]]; then
+    BEHIND_OF[$rev]="?"
+    if [[ "$rev" =~ ^[0-9a-f]{7,40}$ ]] \
+      && git -C "$CLAUDE_DOCKER_ROOT" cat-file -e "$rev^{commit}" 2>/dev/null \
+      && n="$(git -C "$CLAUDE_DOCKER_ROOT" rev-list --count "$rev..origin/main" 2>/dev/null)" \
+      && [[ "$n" =~ ^[0-9]+$ ]]; then
+      BEHIND_OF[$rev]="$n"
     fi
-    BEHIND="${BEHIND_OF[$rev]}"
+  fi
+  BEHIND="${BEHIND_OF[$rev]}"
 }
 unlabelled() { [[ -z "$1" || "$1" == "<no value>" ]]; }
 
@@ -85,13 +85,13 @@ rows="$(while IFS=$'\x1f' read -r n st port repo status rev dirty cli; do
 done < <(tr '\t' '\037' <<<"$rows"))"
 
 if (( JSON )); then
-    jq -R -s -c 'split("\n") | map(select(length > 0) | split("\t") | {
+  jq -R -s -c 'split("\n") | map(select(length > 0) | split("\t") | {
         name: .[0], state: .[1], ssh_port: .[2], sessions: .[3], repo: .[4], status: .[5],
         image_revision: .[8],
         image_dirty: (if .[9] == "true" then true elif .[9] == "false" then false else null end),
         image_cli_version: .[10],
         behind_main: (if .[7] == "?" then null else (.[7] | tonumber) end) })' <<<"$rows"
-    exit 0
+  exit 0
 fi
 
 table="$(printf 'NAME\tSTATE\tSSH PORT\tSESSIONS\tREPO\tSTATUS\tIMAGE\tBEHIND\n%s\n' "$(cut -f1-8 <<<"$rows")")"
@@ -99,9 +99,9 @@ table="$(printf 'NAME\tSTATE\tSSH PORT\tSESSIONS\tREPO\tSTATUS\tIMAGE\tBEHIND\n%
 # an awk pass that measures each column so it always renders aligned (kept
 # mawk-compatible: single-dim arrays + split, no gawk-only features).
 if command -v column >/dev/null 2>&1; then
-    echo "$table" | column -t -s $'\t'
+  echo "$table" | column -t -s $'\t'
 else
-    echo "$table" | awk -F'\t' '
+  echo "$table" | awk -F'\t' '
         { line[NR]=$0
           for (i=1;i<=NF;i++) if (length($i)>w[i]) w[i]=length($i)
           if (NF>nf) nf=NF }

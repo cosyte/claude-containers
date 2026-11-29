@@ -34,10 +34,10 @@ esac
 EOF
 chmod +x "$REAL"
 shim() {  # shim <cpu.max contents|-> [args...]: run the shim against that cpu.max (- = none)
-    local f="$TMPD/cpu.max"; rm -f "$f"
-    [[ "$1" == - ]] || printf '%s\n' "$1" > "$f"
-    shift
-    CLAUDE_NPROC_CPU_MAX="$f" CLAUDE_NPROC_REAL="$REAL" "$SHIM" "$@"
+  local f="$TMPD/cpu.max"; rm -f "$f"
+  [[ "$1" == - ]] || printf '%s\n' "$1" > "$f"
+  shift
+  CLAUDE_NPROC_CPU_MAX="$f" CLAUDE_NPROC_REAL="$REAL" "$SHIM" "$@"
 }
 
 echo "== bin/nproc =="
@@ -59,32 +59,32 @@ out="$(OMP_NUM_THREADS=4 shim "2800000 100000" --ignore=1)"
 [[ "$out" == 3 ]] && ok "--ignore=N: the real nproc's, unchanged" || bad "--ignore: '$out'"
 out="$(shim - --help)"
 [[ "$out" == *"OMP_NUM_THREADS"* && "$out" == *"cpu.max"* && "$out" == *"Usage: nproc"* ]] \
-    && ok "--help says why it exists, then the real help" || bad "--help: $out"
+  && ok "--help says why it exists, then the real help" || bad "--help: $out"
 shim - --bogus >/dev/null 2>&1; rc=$?
 (( rc == 1 )) && ok "a bad option: the real nproc's error and exit" || bad "bad option rc=$rc"
 
 echo "== the image, the facts, §12 =="
 grep -q '^COPY --chmod=755 bin/nproc /usr/local/bin/nproc$' "$REPO_ROOT/Dockerfile" \
-    && ok "the image ships it in /usr/local/bin, ahead of /usr/bin" || bad "no COPY of bin/nproc"
+  && ok "the image ships it in /usr/local/bin, ahead of /usr/bin" || bad "no COPY of bin/nproc"
 BASE="$TMPD/base"; mkdir -p "$BASE"
 for t in bash env timeout head grep sed awk df stat date cat tr; do ln -s "$(command -v "$t")" "$BASE/$t"; done
 printf '#!/bin/sh\necho 28\n' > "$TMPD/fake-nproc"; chmod +x "$TMPD/fake-nproc"
 echo "2800000 100000" > "$TMPD/cpu.max"
 facts() {
-    env -u OMP_NUM_THREADS PATH="$BASE" CLAUDE_FACTS_NPROC="$TMPD/fake-nproc" CLAUDE_NPROC_CPU_MAX="$TMPD/cpu.max" \
-        CLAUDE_FACTS_GPU_STATE="$TMPD/none" CLAUDE_FACTS_DIRS="$TMPD" CLAUDE_GPU=0 "$@" \
-        "$BASE/bash" "$REPO_ROOT/bin/claude-container-facts" | grep '^- CPUs:'
+  env -u OMP_NUM_THREADS PATH="$BASE" CLAUDE_FACTS_NPROC="$TMPD/fake-nproc" CLAUDE_NPROC_CPU_MAX="$TMPD/cpu.max" \
+    CLAUDE_FACTS_GPU_STATE="$TMPD/none" CLAUDE_FACTS_DIRS="$TMPD" CLAUDE_GPU=0 "$@" \
+    "$BASE/bash" "$REPO_ROOT/bin/claude-container-facts" | grep '^- CPUs:'
 }
 out="$(facts)"
 [[ "$out" == '- CPUs: 28 (cgroup cpu.max); thread pools capped at 4 per process (OMP_NUM_THREADS etc.; plain `/usr/bin/nproc` would show the cap)' ]] \
-    && ok "facts: the quota and the default cap" || bad "facts: '$out'"
+  && ok "facts: the quota and the default cap" || bad "facts: '$out'"
 out="$(facts CLAUDE_THREADS_PER_PROCESS=0)"
 [[ "$out" == *"28 (cgroup cpu.max); thread pools not capped"* ]] && ok "facts: CLAUDE_THREADS_PER_PROCESS=0 says not capped" || bad "facts off: '$out'"
 echo "max 100000" > "$TMPD/cpu.max"
 out="$(facts)"
 [[ "$out" == *"(no cgroup quota)"* ]] && ok "facts: max says no quota" || bad "facts max: '$out'"
 grep -q 'NOT capped.*not this container.s $(nproc) (its cgroup quota)' "$REPO_ROOT/entrypoint.d/12-session-env.sh" \
-    && ok "§12's NOT capped line names the shim's count" || bad "§12 log line"
+  && ok "§12's NOT capped line names the shim's count" || bad "§12 log line"
 
 echo
 echo "nproc-unit: $PASS passed, $FAIL failed"

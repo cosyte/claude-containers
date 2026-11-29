@@ -9,8 +9,8 @@ cd /workspace 2>/dev/null || cd "$HOME" || true
 CMD="${CLAUDE_DEV_CMD:-}"
 
 if [[ -z "$CMD" ]]; then
-    echo "CLAUDE_DEV_CMD is not set: nothing to run."
-    exec bash -l
+  echo "CLAUDE_DEV_CMD is not set: nothing to run."
+  exec bash -l
 fi
 
 echo "[claude-dev] cwd: $(pwd)"

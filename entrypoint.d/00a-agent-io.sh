@@ -15,7 +15,7 @@ agent_cat() { as_agent sh -c '[ -f "$1" ] && exec cat -- "$1"' agent_cat "$1"; }
 # agent_put <file> <mode>: stdin becomes <file>, the agent's own: a fresh temp file beside it,
 # renamed onto the name itself (mv -T), so a reader never sees it half-written.
 agent_put() {
-    as_agent sh -c 't="$(mktemp "$1.XXXXXX")" || exit 1
+  as_agent sh -c 't="$(mktemp "$1.XXXXXX")" || exit 1
         cat > "$t" && chmod "$2" "$t" && mv -fT "$t" "$1" && exit 0
         rm -f "$t"; exit 1' agent_put "$1" "$2"
 }
@@ -34,32 +34,32 @@ agent_put() {
 # or a credential sync that writes meanwhile, and a copy is bounded to 1 MiB whatever happens to
 # the file between its stat and the copy.
 lock_master() {
-    local f p u h a s m
-    if [[ "$(stat -c '%u %a' "$1" 2>/dev/null)" != "$EUID 700" ]]; then
-        chown root:root "$1" 2>/dev/null || true
-        chmod 00700 "$1" 2>/dev/null || true
-        [[ "$(stat -c '%u %a' "$1" 2>/dev/null)" == "$EUID 700" ]] || return 0
-    fi
-    _lock_master_names() {
-        for f in .credentials.json .claude.json; do
-            p="$1/$f"
-            if [[ -L "$p" ]] || { [[ -e "$p" ]] && [[ ! -f "$p" ]]; }; then
-                rm -rf -- "$p" 2>/dev/null || true
-            elif [[ -f "$p" ]]; then
-                read -r u h a s m < <(stat -c '%u %h %a %s %.9Y' "$p" 2>/dev/null) || continue
-                if (( s > 1048576 )); then
-                    rm -f -- "$p" 2>/dev/null || true
-                    log "WARNING: $p was over 1 MiB, not a credential master: removed"
-                elif [[ "$u" != 0 || "$h" != 1 || "${2:-}" == fresh ]]; then
-                    root_put "$p" "$m" < <(head -c 1048576 -- "$p") || true
-                elif [[ "$a" != 600 ]]; then
-                    chmod 00600 "$p" 2>/dev/null || true
-                fi
-            fi
-        done
-    }
-    with_master_lock "$1" _lock_master_names "$@" || true
-    return 0
+  local f p u h a s m
+  if [[ "$(stat -c '%u %a' "$1" 2>/dev/null)" != "$EUID 700" ]]; then
+    chown root:root "$1" 2>/dev/null || true
+    chmod 00700 "$1" 2>/dev/null || true
+    [[ "$(stat -c '%u %a' "$1" 2>/dev/null)" == "$EUID 700" ]] || return 0
+  fi
+  _lock_master_names() {
+    for f in .credentials.json .claude.json; do
+      p="$1/$f"
+      if [[ -L "$p" ]] || { [[ -e "$p" ]] && [[ ! -f "$p" ]]; }; then
+        rm -rf -- "$p" 2>/dev/null || true
+      elif [[ -f "$p" ]]; then
+        read -r u h a s m < <(stat -c '%u %h %a %s %.9Y' "$p" 2>/dev/null) || continue
+        if (( s > 1048576 )); then
+          rm -f -- "$p" 2>/dev/null || true
+          log "WARNING: $p was over 1 MiB, not a credential master: removed"
+        elif [[ "$u" != 0 || "$h" != 1 || "${2:-}" == fresh ]]; then
+          root_put "$p" "$m" < <(head -c 1048576 -- "$p") || true
+        elif [[ "$a" != 600 ]]; then
+          chmod 00600 "$p" 2>/dev/null || true
+        fi
+      fi
+    done
+  }
+  with_master_lock "$1" _lock_master_names "$@" || true
+  return 0
 }
 # with_master_lock <dir> <command...>: the command under an exclusive lock on the master's
 # directory (flock; it holds across every container on this host that mounts the volume), so
@@ -68,20 +68,20 @@ lock_master() {
 # lock not had in 30 s (a handle an older login's window left open can hold it) is logged and the
 # write goes ahead without it, the rare race over a master no one can write again.
 with_master_lock() {
-    local d="$1"; shift
-    ( flock -x -w 30 9 || log "WARNING: the lock on $d was not had in 30 s: writing without it"
-      "$@" ) 9<"$d"
+  local d="$1"; shift
+  ( flock -x -w 30 9 || log "WARNING: the lock on $d was not had in 30 s: writing without it"
+    "$@" ) 9<"$d"
 }
 # root_put <file> [mtime]: stdin becomes <file>, root's own, mode 600, in a directory root keeps
 # (the credential masters), with that mtime if one is given. Its temp file is created exclusively
 # (dd conv=excl opens no name that exists, a symlink included), given its mtime, and renamed onto
 # the name: root never reopens a name there, and no reader ever sees it with another mtime.
 root_put() {
-    local t; t="$(mktemp -u "$1.XXXXXX")" || return 1
-    if ( umask 077; dd of="$t" conv=excl status=none 2>/dev/null ) \
-       && { [[ -z "${2:-}" ]] || touch -h -d "@$2" "$t"; } && mv -fT "$t" "$1"; then
-        return 0
-    fi
-    rm -f "$t"
-    return 1
+  local t; t="$(mktemp -u "$1.XXXXXX")" || return 1
+  if ( umask 077; dd of="$t" conv=excl status=none 2>/dev/null ) \
+     && { [[ -z "${2:-}" ]] || touch -h -d "@$2" "$t"; } && mv -fT "$t" "$1"; then
+    return 0
+  fi
+  rm -f "$t"
+  return 1
 }
