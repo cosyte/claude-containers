@@ -10,7 +10,7 @@ Run `mise install` once, for the `shellcheck` and `hadolint` that the lint step 
 `mise.toml`).
 
 ```sh
-npm run lint   # bash -n, shellcheck -S warning, hadolint, then the dash check
+npm run lint   # bash -n, shellcheck -S warning, hadolint, then the dash gate
 npm test       # every unit suite in parallel, no Docker
 make build     # build the image for the host and load it (Docker)
 make smoke     # build the image, then run test/smoke.sh against it (Docker)
@@ -18,14 +18,14 @@ make smoke     # build the image, then run test/smoke.sh against it (Docker)
 
 ## The gate
 
-Run `make gate-quick` from the repository root before you push: `make lint`, then
-`scripts/check-no-emdash.sh` over every tracked file, then `test/run-all.sh`. A failing step stops
-it. CI's required `ci` and `no-emdash` checks run the same. CI's `no-emdash-messages`, never a
-required check, reads the pull request title, body, and commit messages, so check them first with
-`bash scripts/check-no-emdash.sh --stdin "PR text"`. CI's `smoke` job runs on every pull request;
-when one touches an image path (`scripts/smoke-needed.sh` decides), it builds the image and runs
-`test/smoke.sh`, so wait for it as well. A change to
-`.github/workflows/` also passes `actionlint`.
+Run `make gate-quick` from the repository root before you push: `make lint`, then the dash gate
+(`npx -y @cosyte/script-utils@0.1.16 no-emdash`) over every tracked file, then `test/run-all.sh`. A
+failing step stops it. CI's required `ci` and `no-emdash` checks run the same. CI's
+`no-emdash-messages`, never a required check, reads the pull request title, body, and commit
+messages, so check them first with `npx -y @cosyte/script-utils@0.1.16 no-emdash --stdin "PR text"`.
+CI's `smoke` job runs on every pull request; when one touches an image path
+(`scripts/smoke-needed.sh` decides), it builds the image and runs `test/smoke.sh`, so wait for it as
+well. A change to `.github/workflows/` also passes `actionlint`.
 
 ## Docs
 

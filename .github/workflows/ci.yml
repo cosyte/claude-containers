@@ -33,6 +33,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: install the linters at the mise.toml pins (shellcheck, hadolint)
         uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
+      # The Node the dash gate from @cosyte/script-utils needs (engines >=22.14), run through npx.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
       # One step, the same target a session runs before it pushes: make lint, then the em-dash
       # scan of every tracked file, then test/run-all.sh, which finds every suite by glob and
       # runs them in parallel, so there is no list here to drift. Its summary names each suite.

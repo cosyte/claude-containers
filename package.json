@@ -4,8 +4,8 @@
   "private": true,
   "description": "Task-runner shim only: this repo is bash + Make + Docker, ships no package, and has zero dependencies. The scripts below exist so a consuming repo's verify script and CI drive the same gates.",
   "scripts": {
-    "lint": "make lint && bash scripts/check-no-emdash.sh",
+    "lint": "make lint && npx -y @cosyte/script-utils@0.1.16 no-emdash",
     "test": "test/run-all.sh",
-    "check:no-emdash": "bash scripts/check-no-emdash.sh"
+    "check:no-emdash": "npx -y @cosyte/script-utils@0.1.16 no-emdash"
   }
 }

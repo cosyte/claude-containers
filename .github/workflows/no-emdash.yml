@@ -27,11 +27,13 @@ name: Em-dash gate
 #   a large cost for no extra safety.
 #
 #   Both jobs live here rather than moving the file scan into ci.yml: the file
-#   scan is a checkout and one grep, so it costs nothing to re-run on `edited`, and
+#   scan is a checkout and one gate run, so it costs little to re-run on `edited`, and
 #   one file is one thing to read.
 #
-# Run it locally with `npm run check:no-emdash`, and check PR text with
-# `bash scripts/check-no-emdash.sh --stdin "PR text"`.
+# The gate is `no-emdash` from @cosyte/script-utils, at the one exact version in
+# SCRIPT_UTILS below; the Makefile and package.json name the same version. Run it
+# locally with `npm run check:no-emdash`, and check PR text with
+# `npx -y @cosyte/script-utils@0.1.16 no-emdash --stdin "PR text"`.
 
 on:
   push:
@@ -49,6 +51,9 @@ on:
 permissions:
   contents: read
 
+env:
+  SCRIPT_UTILS: "@cosyte/script-utils@0.1.16"
+
 jobs:
   no-emdash:
     runs-on: ubuntu-latest
@@ -56,8 +61,12 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+
       - name: Check tracked files
-        run: bash scripts/check-no-emdash.sh
+        run: npx -y "$SCRIPT_UTILS" no-emdash
 
   no-emdash-messages:
     # Pull requests only: on a push to main the message is already written, and
@@ -71,6 +80,10 @@ jobs:
           # Full history: the step below reads the PR's commit range, and the
           # default shallow clone does not contain the base commit.
           fetch-depth: 0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
 
       # The rule names commit messages explicitly, and a squash merge composes its
       # message from the PR title, the PR body, and the branch commits, so all three
@@ -94,5 +107,5 @@ jobs:
             printf '%s\n' "$PR_BODY"
             git log --format=%B "$BASE_SHA..$HEAD_SHA"
           } > "$RUNNER_TEMP/pr-messages.txt"
-          bash scripts/check-no-emdash.sh --stdin "the PR title, body, or commit messages" \
+          npx -y "$SCRIPT_UTILS" no-emdash --stdin "the PR title, body, or commit messages" \
             < "$RUNNER_TEMP/pr-messages.txt"
