@@ -40,4 +40,4 @@ jobs:
       id-token: write # publish results to the OpenSSF API (for the badge)
     # A PUBLISHED REFERENCE, never @main. See the same note in codeql.yml: a
     # reference at the default branch moves under this repo on someone else's clock.
-    uses: cosyte/.github/.github/workflows/scorecard.yml@c0db8d8e5927269820de4401b3b5ad6141854b76 # workflows-2026-11-08-c0db8d8e5927
+    uses: cosyte/.github/.github/workflows/scorecard.yml@ee3e8abed80294c3bb6bfcb4a6e54330be2df8b1 # workflows-2026-11-28-ee3e8abed802
