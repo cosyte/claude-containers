@@ -6,7 +6,7 @@
 #     prints true (when in doubt, smoke runs); a rename out of an image path counts; an image
 #     path git would print quoted (a non-ASCII byte, a space, a double quote, a newline) counts
 #   - .github/workflows/ci.yml: the smoke job has no job-level if: or needs:, so the required
-#     smoke check always reports (a skipped required check blocks the merge); no separate
+#     smoke check always runs (a skipped job would report success without building); no separate
 #     changes job; its checkout fetches depth 2; its first step after checkout runs the script;
 #     and every later step runs only when the script said true
 # shellcheck source=test/lib/prelude.sh

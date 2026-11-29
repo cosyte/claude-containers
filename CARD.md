@@ -20,25 +20,20 @@ The Docker image, launchers and session tools that run isolated Claude Code sess
 
 ## Hand it work
 
-Make the change directly: a branch, a pull request against `main`, and a squash merge once the
-required checks pass (`ci` and `no-emdash`, and `smoke` when it runs). The pull request body is the
-spec below.
+Make the change directly: a branch, a pull request against `main` with a title
+`type(scope): description`, and a squash merge once its checks pass (`smoke` included when it
+builds). The ruleset names the checks a merge waits for:
+`gh api repos/cosyte/claude-containers/rules/branches/main`.
 
-A spec for this repo must contain:
+The pull request body has four headings, in this order:
 
-- **Why**: the problem, in one or two lines.
-- **Change**: the exact behavior, flag, variable, or file, with its name and default.
-- **Surfaces**: which of image, `entrypoint.sh`, `bin/<tool>`, `claude-config/`, docs it touches.
-- **Done when**: the observable result, and the unit suite (`test/<area>-unit.sh`) that proves it.
-- **Compat**: what happens to existing containers and `.env` files (a removed flag must refuse).
-
-```
-Why: <problem>
-Change: <flag/variable/file, name, default>
-Surfaces: <image | entrypoint | bin/... | claude-config | docs>
-Done when: <observable result>; test/<area>-unit.sh covers it
-Compat: <old containers / .env behavior>
-```
+- **What**: the exact behavior, flag, variable, or file, with its name and default, and which of
+  image, `entrypoint.sh`, `bin/<tool>`, `claude-config/`, docs it touches.
+- **Why**: the problem, in one or two lines, and what happens to existing containers and `.env`
+  files (a removed flag must refuse).
+- **Proof**: each check run and its result, including the unit suite (`test/<area>-unit.sh`) that
+  covers the change.
+- **Choices**: every decision nobody asked for, or "None."
 
 ## Interfaces
 
@@ -50,7 +45,7 @@ Compat: <old containers / .env behavior>
 - Claude Code version pin: `Makefile` `CLAUDE_CODE_VERSION` and its other declarations, kept equal
   by `test/cli-version-unit.sh`.
 - Baked global `CLAUDE.md` content contract: `test/pkg-install-guide-unit.sh`.
-- Gate: `make gate-quick` per change, `make gate-full` the same (CI checks `ci`, `no-emdash`);
+- Gate: `make gate-quick` per change, `make gate-full` the same (CI's `ci` job runs it);
   `make smoke` locally.
 
 ## Not here

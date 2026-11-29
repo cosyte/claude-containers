@@ -4,8 +4,9 @@ name: ci
 # (test/smoke.sh) builds the image and runs it, so on a PR it only runs when an image-affecting
 # path changes; it runs on every push to main, every nightly run and every manual
 # (workflow_dispatch) run.
-# No paths filter on the workflow or the job: `smoke` is a required check, and a skipped
-# required check blocks the merge, so the job always runs and reports. Its first step
+# No paths filter on the workflow and no job-level `if:` or `needs:` on `smoke`: a paths
+# filter leaves the check pending forever, and a skipped job reports success without
+# building, so the job always runs and reports. Its first step
 # (scripts/smoke-needed.sh) decides whether the image paths changed, and the heavy steps run
 # only then: on a docs-only PR the job passes in seconds.
 on:
