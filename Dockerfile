@@ -7,7 +7,7 @@
 
 # Throwaway stage: just re-exports the uv/uvx binaries (BuildKit forbids
 # variable expansion directly in COPY --from=, so it goes through a stage).
-FROM ghcr.io/astral-sh/uv:0.13.7@sha256:96f40d3904aad8d0bd010539001d36c8e2188b981e1334471a90c4a1d93bb490 AS uv
+FROM ghcr.io/astral-sh/uv:0.13.17@sha256:8378047194bd6f361220fb1a9af9cebb3f348ae967f2c7d5997d47fc3dd64fe9 AS uv
 
 # --- Base image ---------------------------------------------------------------
 #
@@ -20,7 +20,7 @@ FROM ghcr.io/astral-sh/uv:0.13.7@sha256:96f40d3904aad8d0bd010539001d36c8e2188b98
 #
 # Node 24 ("Krypton") is the active LTS. A literal tag and digest rather than
 # an ARG: Dependabot bumps the digest (and minor tags) here, never the major.
-FROM node:24-trixie-slim@sha256:0820eaa85e07d0490446dd01d14707e17e6108a36988cf374899cd057eb3812d
+FROM node:24-trixie-slim@sha256:dba4ec110a0d6a2f5c030319586a231e634325e344b80577e25f9cbf303aa6f7
 
 # --- Build-time configuration -------------------------------------------------
 # CLAUDE_CODE_VERSION: pinned npm version. Minimum 2.1.295, the managed
