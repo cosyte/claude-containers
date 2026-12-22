@@ -210,10 +210,10 @@ if has "$CLAUDE_MD" 'never `pkill -f <pattern>`' && has "$CLAUDE_MD" 'by its PID
 else
   bad "Kill: the 'kill by its PID, never \`pkill -f <pattern>\`' line MUST appear"
 fi
-if has "$CLAUDE_MD" 'is 3.13 with `yaml`, `PIL` and `pypdf`'; then
-  ok "Python: the system interpreter's baked modules (yaml, PIL, pypdf) named"
+if has "$CLAUDE_MD" 'is 3.13 with `yaml`, `PIL`, `pypdf` and `numpy`'; then
+  ok "Python: the system interpreter's baked modules (yaml, PIL, pypdf, numpy) named"
 else
-  bad "Python: 'system Python is 3.13 with yaml, PIL and pypdf' MUST be stated"
+  bad "Python: 'system Python is 3.13 with yaml, PIL, pypdf and numpy' MUST be stated"
 fi
 # /scratch is the disk volume by default and a RAM tmpfs only on GPU and browser services
 # (docs/temp-space.md): the note must say so, and must not send every build to /state/tmp,

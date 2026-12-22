@@ -297,8 +297,12 @@ for t in "file --version" "bc --version" "unzip -v" "zip -v" "xxd -v" "pdftotext
      "sqlite3 --version" "rsync --version" "ss -V" "ip -V" "dig -v" "fuser -V" "yq --version"; do
   check "everyday CLI runs: $t" 'cexec "$t" >/dev/null 2>&1'
 done
-check "the system python3 imports yaml, PIL and pypdf" \
-  'cexec "/usr/bin/python3 -c \"import yaml, PIL, pypdf\"" >/dev/null 2>&1'
+check "the system python3 imports yaml, PIL, pypdf and numpy" \
+  'cexec "/usr/bin/python3 -c \"import yaml, PIL, pypdf, numpy\"" >/dev/null 2>&1'
+check "ffmpeg, ffprobe, rsvg-convert and bwrap run" \
+  'cexec "ffmpeg -version && ffprobe -version && rsvg-convert --version && bwrap --version" >/dev/null 2>&1'
+check "fontconfig finds a font" 'cexec "fc-match sans | grep -qi dejavu"'
+check "the locale is UTF-8" '[[ "$(cexec "locale charmap" | tr -d "\r")" == UTF-8 ]]'
 # Provenance labels (the end of the Dockerfile), set from the Makefile's BUILD_ARGS: the
 # commit a reader compares with main, and the CLI the label claims it ships.
 check "image is labelled with its source commit (40-hex org.opencontainers.image.revision)" \

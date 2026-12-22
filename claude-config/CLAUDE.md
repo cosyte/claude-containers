@@ -17,7 +17,7 @@ Keep this short. Project-specific guidance belongs in the repo's own
 - `git`, `gh`, `rg`, `fzf`, `jq`, `yq`, `python3`, `uv`, and `node` are available, and so are
   `file`, `bc`, `zip`/`unzip`, `xxd`, `pdftotext`, `column`, `sqlite3`, `rsync`, `ss`/`ip`,
   `dig` and `fuser`.
-- The system Python (`/usr/bin/python3`) is 3.13 with `yaml`, `PIL` and `pypdf`;
+- The system Python (`/usr/bin/python3`) is 3.13 with `yaml`, `PIL`, `pypdf` and `numpy`;
   anything else via `uv run --with <pkg>`.
 - Kill a process by its PID, never `pkill -f <pattern>`: the pattern is in your own
   command line, so it kills your own shell.
