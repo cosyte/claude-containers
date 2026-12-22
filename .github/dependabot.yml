@@ -8,21 +8,29 @@
 # model-selection consequence: from CLI 2.1.219 the `opus` alias resolves to
 # Opus 5, so the pin decides which model every session runs. Bump it by hand.
 #
-# Each ecosystem comes as one grouped pull request a week, and the cooldown waits a
-# day after a release before proposing it (the org's Dependabot standard). Commit
-# messages take the chore prefix and the dependency scope, so a Dependabot title is
-# a Conventional Commits title and passes pr-title.yml.
+# Each ecosystem comes as one grouped pull request a week, with any major in a pull
+# request of its own, and the cooldown waits a day after a release before proposing
+# it (the org's Dependabot standard). Commit messages take the chore prefix and the
+# dependency scope, so a Dependabot title is a Conventional Commits title and passes
+# pr-title.yml.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 10
     cooldown:
       default-days: 1
+    # The group takes minor and patch updates only, so a major arrives in a pull request of its own
+    # and never holds the others back. The limit is ten so that open majors leave room for the
+    # groups; security updates have a separate limit.
     groups:
       actions:
         patterns: ['*']
+        update-types:
+          - minor
+          - patch
     # From v1.75.0 reviewdog/action-actionlint installs actionlint from a fork with
     # `curl | bash`. actionlint.yml runs rhysd/actionlint's own release, checked by
     # SHA-256, so this action is never proposed here.
@@ -48,9 +56,14 @@ updates:
       interval: weekly
     cooldown:
       default-days: 1
+    # The group takes minor and patch updates only, so a major arrives in a pull request of its own
+    # and never holds the others back.
     groups:
       npm:
         patterns: ['*']
+        update-types:
+          - minor
+          - patch
     commit-message:
       prefix: chore
       include: scope
@@ -61,9 +74,15 @@ updates:
       interval: weekly
     cooldown:
       default-days: 1
+    # The group takes minor and patch updates only, so a major arrives in a pull request of its own
+    # and never holds the others back. Dependabot also leaves a new digest of an unchanged tag out
+    # of such a group, so the Node base image comes in a pull request of its own.
     groups:
       docker:
         patterns: ['*']
+        update-types:
+          - minor
+          - patch
     ignore:
       - dependency-name: node
         update-types: ['version-update:semver-major']
