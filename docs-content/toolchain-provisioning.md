@@ -55,7 +55,9 @@ agent immediately: no `sudo`, no image rebuild.
    Everyday CLIs and Python modules ship from Debian trixie in their own apt layer: `file`, `bc`,
    `zip`/`unzip`, `xxd`, `sqlite3`, `rsync`, `pdftotext` (poppler-utils), `column` (bsdextrautils),
    `ss`/`ip` (iproute2), `dig` (bind9-dnsutils), `fuser` (psmisc), and `yaml`, `PIL`, `pypdf` in the
-   system `python3` (python3-yaml, python3-pil, python3-pypdf). A session scan found these the CLIs
+   system `python3` (python3-yaml, python3-pil, python3-pypdf). It also bakes
+   `ffmpeg`/`ffprobe`, `rsvg-convert` (librsvg2-bin), `bwrap` (bubblewrap), the ALSA library, fontconfig
+   with the DejaVu fonts, and `numpy` for the system `python3`, which repos' own gates need. A session scan found these the CLIs
    and imports sessions reached for most and did not find; `make smoke` runs each one.
 
    There is no `NODE_VERSION` or `UV_VERSION` setting: Dependabot cannot rewrite a FROM line built

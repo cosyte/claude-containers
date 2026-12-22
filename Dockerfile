@@ -290,6 +290,13 @@ RUN set -eux; \
 #   bsdextrautils                            column (and hexdump)
 #   iproute2 bind9-dnsutils psmisc           ss/ip, dig, fuser
 #   python3-yaml python3-pil python3-pypdf   `import yaml, PIL, pypdf` in system python3
+#   python3-numpy                            `import numpy` in system python3
+# What the gates of the repos developed in here need and no rootless installer gives them:
+#   ffmpeg                                   ffmpeg, ffprobe (audio and video tests)
+#   librsvg2-bin                             rsvg-convert (SVG diagrams)
+#   fontconfig fonts-dejavu-core             a font for the JDK's AWT and screenshot tests
+#   libasound2t64                            ALSA, which audio programs link
+#   bubblewrap                               bwrap (a gate that sandboxes its own tests)
 # yq is a pinned binary below, next to mise and just.
 RUN set -eux; \
     apt-get update; \
@@ -297,7 +304,8 @@ RUN set -eux; \
         file bc unzip zip xxd sqlite3 rsync \
         poppler-utils bsdextrautils \
         iproute2 bind9-dnsutils psmisc \
-        python3-yaml python3-pil python3-pypdf; \
+        python3-yaml python3-pil python3-pypdf python3-numpy \
+        ffmpeg librsvg2-bin fontconfig fonts-dejavu-core libasound2t64 bubblewrap; \
     apt-get clean; \
     rm -rf /var/lib/apt/lists/*
 
@@ -863,6 +871,7 @@ RUN set -eux; \
 #    otherwise. Without it VTK first tries X, warns that there is no display, and only
 #    then falls back to EGL.
 ENV CLAUDE_USER=${CLAUDE_USER} \
+    LANG=C.UTF-8 \
     VTK_DEFAULT_OPENGL_WINDOW=vtkEGLRenderWindow \
     CLAUDE_CONFIG_DIR=/home/${CLAUDE_USER}/.claude \
     CLAUDE_RC_DEBUG_LOG=/tmp/claude-rc-debug.log \
