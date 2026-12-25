@@ -13,7 +13,7 @@
 # Control watchdog beside every named session.
 asclaude /usr/local/bin/claude-sessions boot --no-reconcile \
   || log "WARNING: claude-sessions boot failed; named sessions may be missing (claude-sessions ls)"
-asclaude /usr/local/bin/claude-sessions supervise &
+keep_running /usr/local/bin/claude-sessions supervise &
 # shellcheck disable=SC2034  # stopped by shutdown() (§13)
 SESSIONS_PID=$!
 # The kit's optional start command (CLAUDE_EXTRA_START_CMD), once per container start, in the

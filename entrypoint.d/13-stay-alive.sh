@@ -25,7 +25,8 @@ shutdown() {
   # (the supervisor only records every 15s). Bounded: a stop must never hang on this.
   timeout 5 gosu "$CLAUDE_USER" env PATH="$CLAUDE_AGENT_PATH" CLAUDE_CONFIG_DIR="$CLAUDE_CONFIG_DIR" HOME="$CLAUDE_HOME" \
     /usr/local/bin/claude-sessions record >/dev/null 2>&1 || true
-  asclaude tmux kill-server >/dev/null 2>&1 || true
+  # Not kill-server: it is a SIGTERM to the server, which blocks it (bin/claude-tmux).
+  asclaude tmux kill-session -t claude >/dev/null 2>&1 || true
   pkill -x sshd >/dev/null 2>&1 || true
   kill "$RECONCILE_PID" >/dev/null 2>&1 || true
   [[ -n "${ACCT_SWITCH_PID:-}" ]] && kill "$ACCT_SWITCH_PID" >/dev/null 2>&1 || true

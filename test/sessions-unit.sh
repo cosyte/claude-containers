@@ -357,6 +357,53 @@ grep -q "crashed 3 times in 900s: not restarting it automatically again" "$TMPD/
 check "main is relaunched too" test "$(crash_run 1 0 -- --boot)" -eq 2
 rm -f "$FAKE/codes"
 
+echo "== a stray SIGTERM ends neither the session nor the tmux server =="
+# A claude that signals the script above it, then ends as if the same kill had hit it (once).
+mkdir -p "$TMPD/stray"
+cat > "$TMPD/stray/claude" <<'EOS'
+#!/usr/bin/env bash
+echo "$(ulimit -u) $*" >> "$STRAY_OUT"
+[[ "$(wc -l < "$STRAY_OUT")" -gt 1 ]] && exit 0
+kill -TERM "$PPID"; exit 143
+EOS
+chmod +x "$TMPD/stray/claude"
+stray_run() {  # stray_run [VAR=value...]: a session whose first Claude and whose script get a SIGTERM
+  rm -f "$TMPD/stray.out"
+  env HOME="$TMPD/home" PATH="$TMPD/stray:$PATH" STRAY_OUT="$TMPD/stray.out" CLAUDE_SESSIONS_BIN="$CS" \
+    CLAUDE_SESSION_CRASH_BACKOFF=0 "$@" "$SESSION" --session solo --boot </dev/null >"$TMPD/crash.out" 2>&1
+}
+stray_run
+check "a SIGTERM that hits claude-session too is relaunched, resuming" \
+  bash -c "[[ \$(wc -l < '$TMPD/stray.out') -eq 2 ]] && tail -n1 '$TMPD/stray.out' | grep -q -- '--resume older'"
+nproc_max="$(ulimit -Hu)"; [[ "$nproc_max" == unlimited ]] && nproc_max=1000000
+stray_run CLAUDE_AGENT_MAX_PROCS="$((nproc_max - 1))"
+check "CLAUDE_AGENT_MAX_PROCS limits Claude, on every start" \
+  test "$(cut -d' ' -f1 "$TMPD/stray.out" | sort -u)" = "$((nproc_max - 1))"
+stray_run CLAUDE_AGENT_MAX_PROCS=many
+check "a CLAUDE_AGENT_MAX_PROCS that is no number is a warning, and Claude starts" \
+  bash -c "grep -q 'is not a whole number' '$TMPD/crash.out' && [[ -s '$TMPD/stray.out' ]]"
+eval "$(sed -n '/^keep_running() {/,/^}/p' "$REPO_ROOT/entrypoint.d/12c-rc-watchdog.sh")"
+kr="$(log() { echo "$*"; }; sleep() { :; }; n=0; asclaude() { n=$((n + 1)); echo "run $n"; (( n > 1 )) || return 143; }; keep_running /x/tool)"
+check "keep_running starts a killed watchdog again, and lets one that ends itself go" \
+  test "$kr" = $'run 1\ntool ended (status 143): starting it again in 5s\nrun 2'
+RT="$(PATH="${PATH//$FAKE\/bin:/}" command -v tmux || true)"
+if [[ -n "$RT" ]]; then
+  mkdir -p "$TMPD/rt/bin"; ln -s "$RT" "$TMPD/rt/bin/tmux"
+  rt() { env -u TMUX PATH="$TMPD/rt/bin:/usr/bin:/bin" TMUX_TMPDIR="$TMPD/rt" HOME="$TMPD/rt" CLAUDE_PANE_SHELL="$REPO_ROOT/bin/pane-shell.pl" "$@"; }
+  rt "$REPO_ROOT/bin/claude-tmux" new-session -d -s claude -n main 'exec sleep 300'
+  rt tmux new-window -d -t claude: -n other 'exec sleep 300'
+  srv="$(rt tmux display-message -p -t claude '#{pid}')"; KILL+=("$srv")
+  kill -TERM "$srv"; rt tmux kill-server >/dev/null 2>&1; sleep 0.5
+  check "real tmux: the server survives SIGTERM and kill-server" rt tmux has-session -t claude
+  kill -TERM "$(rt tmux display-message -p -t claude:other '#{pane_pid}')"; sleep 0.5
+  check "real tmux: a program in a pane still ends on SIGTERM" \
+    test "$(rt tmux list-windows -t claude -F '#{window_name}')" = main
+  rt tmux kill-session -t claude; sleep 0.5
+  check "real tmux: kill-session ends the server (the entrypoint's shutdown)" bash -c "! kill -0 $srv 2>/dev/null"
+else
+  echo "skip real tmux (not installed here); test/smoke.sh checks it in the image"
+fi
+
 echo "== the claude launcher waits out an update in progress =="
 LP="$TMPD/prefix"; mkdir -p "$LP/lib/node_modules/@anthropic-ai/claude-code/bin"
 ( sleep 3; mkdir -p "$LP/bin"; printf '#!/bin/sh\necho launched "$@"\n' > "$LP/bin/claude"; chmod +x "$LP/bin/claude" ) &
@@ -776,7 +823,7 @@ out="$(tp CLAUDE_THREADS_PER_PROCESS=0)"
 
 echo "== the entrypoint and the image wire it in =="
 EP="$TMPD/boot.sh"; ep_boot > "$EP"   # the whole boot path, in run order
-main_line="$(grep -n 'tmux new-session -d -s claude' "$EP" | head -1 | cut -d: -f1)"
+main_line="$(grep -n 'claude-tmux new-session -d -s claude' "$EP" | head -1 | cut -d: -f1)"
 boot_line="$(grep -n '/usr/local/bin/claude-sessions boot' "$EP" | head -1 | cut -d: -f1)"
 sup_line="$(grep -n '/usr/local/bin/claude-sessions supervise &' "$EP" | head -1 | cut -d: -f1)"
 alive_line="$(grep -n '^# --- 13\. ' "$EP" | cut -d: -f1)"
@@ -794,7 +841,7 @@ check "the goal runner is gone from the image: no script, no COPY, no env export
   bash -c "[[ ! -e '$REPO_ROOT/bin/claude-goal-chain' ]] && ! grep -q 'claude-goal-chain' '$REPO_ROOT/Dockerfile' && ! grep -q 'CLAUDE_GOAL_CHAIN' '$EP' '$EP_D'/*.sh"
 check "the supervisor is stopped on shutdown" grep -q 'kill "$SESSIONS_PID"' "$EP"
 check "shutdown records every window's conversation before tmux goes" \
-  bash -c "awk '/^shutdown\\(\\) \\{/{f=1} f&&/claude-sessions record/{r=NR} f&&/tmux kill-server/{k=NR; exit} END{exit !(r && k && r < k)}' '$EP'"
+  bash -c "awk '/^shutdown\\(\\) \\{/{f=1} f&&/claude-sessions record/{r=NR} f&&/tmux kill-session/{k=NR; exit} END{exit !(r && k && r < k)}' '$EP'"
 check "the image bakes claude-sessions" grep -qx 'COPY bin/claude-sessions /usr/local/bin/claude-sessions' "$REPO_ROOT/Dockerfile"
 
 echo "== account --use: an operator's switch between the accounts of multi-account mode =="

@@ -25,7 +25,11 @@
 #   --fresh        a new conversation, no first prompt.
 # If Claude crashes (any exit but 0, 130 or 143) it is relaunched, resuming the conversation,
 # up to CLAUDE_SESSION_CRASH_RESTARTS (5) times in CLAUDE_SESSION_CRASH_WINDOW (900) seconds.
+# So is one that a SIGTERM ended together with this script: `claude-sessions stop` and the
+# watchdogs never signal the script, so that was a stray kill, such as an agent's wrong pid list.
 set -uo pipefail
+STRAY_TERM=0
+trap 'STRAY_TERM=1' TERM   # a handler, not '': an ignored signal would stay ignored in claude
 
 SESSION="" MODE="" RESUME_ID=""
 while (( $# )); do
@@ -171,17 +175,32 @@ echo "  workspace: $(pwd)"
 echo "  flags    : ${ARGS[*]} ${EXTRA}"
 echo
 
-# shellcheck disable=SC2086  # EXTRA is intentionally word-split
-claude "${ARGS[@]}" $EXTRA "${PROMPT[@]}"
+# CLAUDE_AGENT_MAX_PROCS: at most this many processes and threads of the agent's user while Claude
+# or anything it starts makes another one. Only Claude's side gets the limit, so this script, tmux
+# and the watchdogs still work when a runaway has used it up.
+MAX_PROCS="${CLAUDE_AGENT_MAX_PROCS:-0}"
+if [[ ! "$MAX_PROCS" =~ ^(0|[1-9][0-9]*)$ ]]; then
+  echo "WARNING: CLAUDE_AGENT_MAX_PROCS='$MAX_PROCS' is not a whole number: no limit is set."
+  MAX_PROCS=0
+fi
+(
+  if (( MAX_PROCS > 0 )); then
+    ulimit -u "$MAX_PROCS" || echo "WARNING: could not set the process limit $MAX_PROCS (CLAUDE_AGENT_MAX_PROCS)."
+  fi
+  # shellcheck disable=SC2086  # EXTRA is intentionally word-split
+  exec claude "${ARGS[@]}" $EXTRA "${PROMPT[@]}"
+)
 
 code=$?
+(( STRAY_TERM && code == 143 )) && code=stray
 
 # Crash recovery. A deliberate end (/exit is 0, Ctrl-C 130, a SIGTERM from `claude-sessions
 # stop` or a watchdog respawn 143) drops to a shell as it always has. Anything else is a crash
 # (an abort, a segfault, an OOM kill, a failed thread create when the container is out of
 # pids): relaunch after a backoff, resuming this conversation, at most
 # CLAUDE_SESSION_CRASH_RESTARTS times in CLAUDE_SESSION_CRASH_WINDOW seconds (0 = never).
-# Before this, a crashed session sat in a shell until someone noticed.
+# Before this, a crashed session sat in a shell until someone noticed. "stray" is a SIGTERM that
+# hit this script too, which nothing deliberate does.
 case "$code" in
   0|130|143) ;;
   *)

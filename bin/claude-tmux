@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# claude-tmux <tmux command...>: start the container's tmux server so that a stray `kill` does not
+# end it, then run the command (new-session). Every session lives in that one server and runs as
+# the same user, so one agent's wrong pid list could end them all, and the container with them.
+#
+# The server runs with SIGTERM blocked. Its panes must not inherit that, so its default shell is
+# claude-pane-shell, which unblocks it. `tmux kill-server` signals the server itself, so it does
+# nothing here either: `tmux kill-session -t claude` ends it. SIGKILL still does.
+#
+# Only for starting the server: with one already running, call tmux itself.
+set -euo pipefail
+PANE_SHELL="${CLAUDE_PANE_SHELL:-/usr/local/bin/claude-pane-shell}"
+exec env --block-signal=TERM tmux start-server \; set-option -g default-shell "$PANE_SHELL" \; "$@"
