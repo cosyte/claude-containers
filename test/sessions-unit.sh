@@ -370,11 +370,18 @@ chmod +x "$TMPD/stray/claude"
 stray_run() {  # stray_run [VAR=value...]: a session whose first Claude and whose script get a SIGTERM
   rm -f "$TMPD/stray.out"
   env HOME="$TMPD/home" PATH="$TMPD/stray:$PATH" STRAY_OUT="$TMPD/stray.out" CLAUDE_SESSIONS_BIN="$CS" \
-    CLAUDE_SESSION_CRASH_BACKOFF=0 "$@" "$SESSION" --session solo --boot </dev/null >"$TMPD/crash.out" 2>&1
+    TMUX="sock,$$,0" CLAUDE_SESSION_CRASH_BACKOFF=0 "$@" "$SESSION" --session solo --boot </dev/null >"$TMPD/crash.out" 2>&1
 }
 stray_run
 check "a SIGTERM that hits claude-session too is relaunched, resuming" \
   bash -c "[[ \$(wc -l < '$TMPD/stray.out') -eq 2 ]] && tail -n1 '$TMPD/stray.out' | grep -q -- '--resume older'"
+stray_run TMUX="sock,1,0"
+check "started by hand from the pane's shell, a SIGTERM to both is a stop, not relaunched" \
+  test "$(wc -l < "$TMPD/stray.out")" -eq 1
+for w in claude-rc-watchdog claude-usage-watchdog; do
+  check "$w outlives a stray kill of its sleep" \
+    bash -c "! grep -q 'while sleep' '$REPO_ROOT/bin/$w' && grep -qF 'sleep \"\$CHECK_INTERVAL\" || true' '$REPO_ROOT/bin/$w'"
+done
 nproc_max="$(ulimit -Hu)"; [[ "$nproc_max" == unlimited ]] && nproc_max=1000000
 stray_run CLAUDE_AGENT_MAX_PROCS="$((nproc_max - 1))"
 check "CLAUDE_AGENT_MAX_PROCS limits Claude, on every start" \
@@ -398,6 +405,9 @@ if [[ -n "$RT" ]]; then
   kill -TERM "$(rt tmux display-message -p -t claude:other '#{pane_pid}')"; sleep 0.5
   check "real tmux: a program in a pane still ends on SIGTERM" \
     test "$(rt tmux list-windows -t claude -F '#{window_name}')" = main
+  mkdir -p "$TMPD/rt/s"; printf '#!/bin/bash\necho run >> "%s"\n[[ $(wc -l < "%s") -gt 1 ]] && exec sleep 300\nkill -TERM $PPID; exit 143\n' "$TMPD/rt/out" "$TMPD/rt/out" > "$TMPD/rt/s/claude"; chmod +x "$TMPD/rt/s/claude"
+  rt tmux new-window -d -t claude: -n stray "PATH=$TMPD/rt/s:\$PATH CLAUDE_SESSION_CRASH_BACKOFF=0 CLAUDE_SESSIONS_BIN=/bin/false $SESSION --boot"; sleep 2
+  check "real tmux: a stray SIGTERM to a session's window resumes it there" test "$(wc -l < "$TMPD/rt/out")" -eq 2
   rt tmux kill-session -t claude; sleep 0.5
   check "real tmux: kill-session ends the server (the entrypoint's shutdown)" bash -c "! kill -0 $srv 2>/dev/null"
 else
@@ -952,7 +962,7 @@ wdrun() {  # wdrun: two passes of the real watch_loop, limits stubbed, rotation 
   ( export CLAUDE_ACCOUNTS=work,home CLAUDE_CONFIG_DIR="$WDC" CLAUDE_SESSIONS_SWITCH_FILE="$WDC/.account-changed" CLAUDE_RC_WATCHDOG_BIN="$WD"
     # shellcheck source=bin/claude-usage-watchdog
     source "$REPO_ROOT/bin/claude-usage-watchdog"
-    n=0; sleep() { n=$((n + 1)); (( n <= 2 )); }
+    n=0; sleep() { n=$((n + 1)); (( n <= 2 )) || exit 0; }
     limited_windows() { echo main; }
     rotate_account() { echo "ROTATE $*"; }
     watch_loop 2>&1 )

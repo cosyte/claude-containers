@@ -375,7 +375,9 @@ shell in that window), `down` (no window) or `stopped` (stopped by hand).
 - **An agent's `kill` hit the wrong processes.** Every session runs as the same user, so a wrong
   pid list reaches the others. The tmux server ignores SIGTERM (so `tmux kill-server` does
   nothing: `tmux kill-session -t claude` ends it), a session ended that way resumes its
-  conversation, and the watchdogs start again. `kill -9` still ends any of them.
+  conversation, and the watchdogs start again. `kill -9` still ends any of them, and autopilot mode
+  has no such guard. Give `tmux new-window` its command as one string: as separate arguments, tmux
+  runs it without the pane shell and it ignores SIGTERM too.
 - **Two sessions fight over git.** Sessions in the same directory share one working tree
   and index. Give concurrent writers their own directory (a repo each, or `git worktree
   add`) and keep a shared-directory session to reading (`mode=plan`).

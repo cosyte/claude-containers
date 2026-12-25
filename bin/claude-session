@@ -25,11 +25,14 @@
 #   --fresh        a new conversation, no first prompt.
 # If Claude crashes (any exit but 0, 130 or 143) it is relaunched, resuming the conversation,
 # up to CLAUDE_SESSION_CRASH_RESTARTS (5) times in CLAUDE_SESSION_CRASH_WINDOW (900) seconds.
-# So is one that a SIGTERM ended together with this script: `claude-sessions stop` and the
-# watchdogs never signal the script, so that was a stray kill, such as an agent's wrong pid list.
+# So is one that a SIGTERM ended together with this script, when this script is the pane's own
+# process: `claude-sessions stop` and the watchdogs signal only what is below that one, so it was a
+# stray kill, such as an agent's wrong pid list. Started by hand from the pane's shell, it is below.
 set -uo pipefail
 STRAY_TERM=0
-trap 'STRAY_TERM=1' TERM   # a handler, not '': an ignored signal would stay ignored in claude
+# $TMUX is "socket,server pid,session": the pane's own process is the server's child.
+IFS=, read -r _ TMUX_SERVER _ <<<"${TMUX:-}"
+[[ -n "$TMUX_SERVER" && "$TMUX_SERVER" == "$PPID" ]] && trap 'STRAY_TERM=1' TERM   # a handler, not '': an ignored signal would stay ignored in claude
 
 SESSION="" MODE="" RESUME_ID=""
 while (( $# )); do

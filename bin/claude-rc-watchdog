@@ -218,7 +218,8 @@ watch_loop() {
 
   say "started: watching ${LOG} (tmux target ${WINDOW}, check every ${CHECK_INTERVAL}s)"
 
-  while sleep "$CHECK_INTERVAL"; do
+  while :; do
+    sleep "$CHECK_INTERVAL" || true   # a stray kill of the sleep must not end the watchdog
     # Container shutting down (the entrypoint killed tmux), or this session was stopped.
     tmux has-session -t "$SESSION" >/dev/null 2>&1 || { say "tmux session gone: exiting."; break; }
     window_alive || { say "window ${WINDOW} gone: exiting."; break; }
