@@ -32,7 +32,8 @@ asclaude /usr/local/bin/claude-sessions prepare \
 # tmux server runs as the claude user; the main pane command falls back to an
 # interactive shell if it exits, so SSH stays usable. The pane lives in window
 # 'main' (the RC watchdog respawns it by name in interactive mode).
-asclaude tmux new-session -d -s claude -n main -x 220 -y 50 "$MAIN_PANE_CMD"
+# claude-tmux: a stray SIGTERM from an agent does not end the server.
+asclaude /usr/local/bin/claude-tmux new-session -d -s claude -n main -x 220 -y 50 "$MAIN_PANE_CMD"
 # A degraded GPU (§2b) stays visible to anyone attached, not only in the boot log.
 if [[ -n "$GPU_DEGRADED_REASON" ]]; then
   asclaude tmux set-option -t claude status-right-length 120 >/dev/null 2>&1 || true

@@ -2143,7 +2143,7 @@ grep -qF 'CLAUDE_MANAGED_POLICY' "$REPO_ROOT/.env.example" \
 # "Established before the agent process starts" is an ORDERING claim, so it is checked as
 # one: §7a has to sit above the tmux launch in the shipped file, not merely exist.
 MS_7A_LINE="$(grep -n '^# --- 7a\. Managed settings' "$EP_BOOT" | head -1 | cut -d: -f1)"
-MS_TMUX_LINE="$(grep -n '^asclaude tmux new-session' "$EP_BOOT" | head -1 | cut -d: -f1)"
+MS_TMUX_LINE="$(grep -n '^asclaude /usr/local/bin/claude-tmux new-session' "$EP_BOOT" | head -1 | cut -d: -f1)"
 [[ -n "$MS_7A_LINE" && -n "$MS_TMUX_LINE" && "$MS_7A_LINE" -lt "$MS_TMUX_LINE" ]] \
   && ok  "§7a runs before the tmux launch, so policy is in force before the agent exists" \
   || bad "§7a does not precede the agent launch (7a at line ${MS_7A_LINE:-none}, tmux at line ${MS_TMUX_LINE:-none})"

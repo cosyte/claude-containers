@@ -358,11 +358,18 @@ shell in that window), `down` (no window) or `stopped` (stopped by hand).
   two `pytest -n 28` runs held ~8,000 of 8,192 pids. At the limit a Claude process cannot start
   a thread and crashes. The image caps those pools per process (`CLAUDE_THREADS_PER_PROCESS`,
   default 4; `nproc` prints the CPU quota, not that cap), crashed sessions relaunch and resume (`CLAUDE_SESSION_CRASH_RESTARTS`), and the
-  supervisor warns before the limit. Also: cap test parallelism for suites that size it from
+  supervisor warns before the limit. `CLAUDE_AGENT_MAX_PROCS` keeps the agents below the
+  container's limit, so a runaway fails by itself and the container stays up. Also: cap test parallelism for suites that size it from
   the quota (a suite's own worker variable, `pytest -n`), run one heavy suite at a time, and size `pids_limit`
   for the session count (the boot log warns under 1024 per session). To recover by hand: find
   the heavy processes (`ps -eo pid,nlwp,rss,args --sort=-nlwp | head`), end the runaway run,
   then `claude-sessions restart` each session that shows `exited`.
+- **An agent's `kill` hit the wrong processes.** Every session runs as the same user, so a wrong
+  pid list reaches the others. The tmux server ignores SIGTERM (so `tmux kill-server` does
+  nothing: `tmux kill-session -t claude` ends it), a session ended that way resumes its
+  conversation, and the watchdogs start again. `kill -9` still ends any of them, and autopilot mode
+  has no such guard. Give `tmux new-window` its command as one string: as separate arguments, tmux
+  runs it without the pane shell and it ignores SIGTERM too.
 - **Two sessions fight over git.** Sessions in the same directory share one working tree
   and index. Give concurrent writers their own directory (a repo each, or `git worktree
   add`) and keep a shared-directory session to reading (`mode=plan`).

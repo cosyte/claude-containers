@@ -684,6 +684,9 @@ COPY entrypoint.sh /usr/local/bin/entrypoint.sh
 COPY --chmod=644 entrypoint.d/*.sh /usr/local/lib/claude/entrypoint.d/
 COPY bin/claude-launcher /usr/local/bin/claude
 COPY bin/claude-session /usr/local/bin/claude-session
+# The tmux server's start, and the shell of its panes: a stray SIGTERM does not end the server.
+COPY --chmod=755 bin/claude-tmux /usr/local/bin/claude-tmux
+COPY --chmod=755 bin/pane-shell.pl /usr/local/bin/claude-pane-shell
 COPY bin/claude-dev /usr/local/bin/claude-dev
 COPY bin/claude-autopilot /usr/local/bin/claude-autopilot
 COPY bin/claude-enqueue /usr/local/bin/claude-enqueue

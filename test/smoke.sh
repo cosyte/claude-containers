@@ -201,6 +201,11 @@ check "the boot log announces the sections in their order ($EP_ORDER)" \
   '[[ -n "$EP_ORDER" && "$(docker logs "$CN" 2>&1 | sed -n "s/^\[entrypoint\] §\([0-9][0-9a-z]*\) .*/\1/p" | tr "\n" " ")" == "$EP_ORDER " ]]'
 check "the session launch ran from its own file (§12b session-launch, then its tmux line)" \
   'docker logs "$CN" 2>&1 | grep -A50 -m1 "^\[entrypoint\] §12b session-launch$" | grep -q "started in tmux"'
+docker exec "$CN" sh -c 'kill -TERM "$(gosu claude tmux display-message -p -t claude "#{pid}")"'; sleep 1
+check "the tmux server survives a stray SIGTERM" \
+  'asclaude_x "tmux has-session -t claude" >/dev/null 2>&1'
+check "its panes have SIGTERM unblocked" \
+  'p="$(docker exec "$CN" gosu claude tmux display-message -p -t claude:main "#{pane_pid}")"; [ $(( 0x$(docker exec "$CN" awk "/^SigBlk/{print \$2}" "/proc/$p/status") & 0x4000 )) -eq 0 ]'
 check "tmux session 'claude' is alive" \
   'asclaude_x "tmux has-session -t claude" >/dev/null 2>&1'
 check "sshd is running" \
