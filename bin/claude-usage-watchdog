@@ -307,7 +307,7 @@ watch_loop() {
   say "started: watching every session window for a usage-limit hit (accounts: ${CLAUDE_ACCOUNTS}, check every ${CHECK_INTERVAL}s)"
 
   while :; do
-    sleep "$CHECK_INTERVAL" || true   # a stray kill of the sleep must not end the watchdog
+    sleep "$CHECK_INTERVAL" || sleep 5   # a stray kill of the sleep must not end the watchdog
     tmux has-session -t "$SESSION" >/dev/null 2>&1 || { say "tmux session gone: exiting."; break; }
 
     now="$(date +%s)"

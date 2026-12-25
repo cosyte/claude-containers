@@ -380,7 +380,7 @@ check "started by hand from the pane's shell, a SIGTERM to both is a stop, not r
   test "$(wc -l < "$TMPD/stray.out")" -eq 1
 for w in claude-rc-watchdog claude-usage-watchdog; do
   check "$w outlives a stray kill of its sleep" \
-    bash -c "! grep -q 'while sleep' '$REPO_ROOT/bin/$w' && grep -qF 'sleep \"\$CHECK_INTERVAL\" || true' '$REPO_ROOT/bin/$w'"
+    bash -c "! grep -q 'while sleep' '$REPO_ROOT/bin/$w' && grep -qF 'sleep \"\$CHECK_INTERVAL\" || sleep 5' '$REPO_ROOT/bin/$w'"
 done
 nproc_max="$(ulimit -Hu)"; [[ "$nproc_max" == unlimited ]] && nproc_max=1000000
 stray_run CLAUDE_AGENT_MAX_PROCS="$((nproc_max - 1))"
